@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import type { FailureReport } from '#/widgets/failure/services/failureReport';
 import { FallbackBoundary } from '#/widgets/failure/ui/FallbackBoundary';
-import { RootFailure } from '#/widgets/failure/ui/RootFailure';
+import { LazyRootFailure } from '#/widgets/failure/ui/LazyFailure';
 
 interface RootBoundaryProps {
   // Read when something fails, so it names the route the router was on.
@@ -23,7 +23,7 @@ export class RootBoundary extends Component<RootBoundaryProps, { failed: [unknow
     if (failed === null) return this.props.children;
     return (
       <FallbackBoundary first={failed[0]} record={this.props.record}>
-        <RootFailure error={failed[0]} route={this.props.route()} />
+        <LazyRootFailure error={failed[0]} route={this.props.route()} />
       </FallbackBoundary>
     );
   }

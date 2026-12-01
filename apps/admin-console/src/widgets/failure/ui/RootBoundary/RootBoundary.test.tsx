@@ -37,25 +37,25 @@ it('shows what it wraps while nothing has failed, and reads no route', () => {
   expect(route).not.toHaveBeenCalled();
 });
 
-it('shows the standalone fallback for anything thrown, a non-error included', () => {
+it('shows the standalone fallback for anything thrown, a non-error included', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   render(
     <RootBoundary route={() => '/$tenant'} record={vi.fn()}>
       <Throws error="a thrown string" />
     </RootBoundary>,
   );
-  expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   expect(screen.getByRole('region', { name: 'error details' })).toHaveTextContent('Page: /$tenant');
 });
 
-it('shows it for a thrown undefined too, which is still a failure', () => {
+it('shows it for a thrown undefined too, which is still a failure', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   render(
     <RootBoundary route={() => '/'} record={vi.fn()}>
       <Throws error={undefined} />
     </RootBoundary>,
   );
-  expect(screen.getByRole('alert')).toBeVisible();
+  expect(await screen.findByRole('alert')).toBeVisible();
 });
 
 it('stands a minimal page in when the failure screen fails too, after logging the first error', async () => {
