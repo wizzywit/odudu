@@ -24,9 +24,9 @@ class GetAdminTenantsTenantAssistantConversationsIdApprovalsResponse200ItemsItem
     absent for any other change.
 
         Attributes:
-            kind (Literal['set']):
-            added (list[str]):
-            removed (list[str]):
+            kind (Literal['set']): Always `set`: the change replaces a list.
+            added (list[str]): The names the change adds, each shown whole.
+            removed (list[str]): The names the change removes, each shown whole.
     """
 
     kind: Literal["set"]
