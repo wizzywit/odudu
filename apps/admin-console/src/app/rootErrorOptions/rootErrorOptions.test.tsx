@@ -57,7 +57,7 @@ it('logs a chunk failure the chunk boundary caught, which draws no id of its own
   expect(logged()[0]).toContain('(caught)');
 });
 
-it('leaves an error a panel caught to that panel, which logs it once under the id it shows', () => {
+it('leaves an error a panel caught to that panel, which logs it once under the id it shows', async () => {
   mount(
     <RootBoundary route={() => '/$tenant'} record={vi.fn()}>
       <ChunkBoundary onReload={vi.fn()}>
@@ -65,6 +65,9 @@ it('leaves an error a panel caught to that panel, which logs it once under the i
       </ChunkBoundary>
     </RootBoundary>,
   );
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain('Error ID');
+  });
   const shown = String(/Error ID: ([0-9A-Z]{8})/u.exec(container.textContent)?.[1]);
   expect(shown).toMatch(/^[0-9A-Z]{8}$/u);
   expect(logged()).toEqual([`odudu console failure ${shown} (rendering) at /$tenant`]);
@@ -81,6 +84,9 @@ it('leaves an error a route panel caught to that panel, which logs it once under
   });
   const shown = String(/Error ID: ([0-9A-Z]{8})/u.exec(container.textContent)?.[1]);
   expect(shown).toMatch(/^[0-9A-Z]{8}$/u);
+  await vi.waitFor(() => {
+    expect(logged()).toHaveLength(1);
+  });
   expect(logged()).toEqual([`odudu console failure ${shown} (rendering) at /$tenant/clients`]);
 });
 
