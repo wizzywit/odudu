@@ -98,9 +98,9 @@ Decisions
 Chose the standard model
 reason profile · profile free-chat · model id claude-model-for-screenshots · provider anthropic.messages
 Narrowed the tools
-mode ask · reads 62 · writes 12
+mode ask · reads 64 · writes 12
 Budget reserved
-slot standard · tokens 56442 · fixed bytes 91506 · messages bytes 88
+slot standard · tokens 58616 · fixed bytes 95638 · messages bytes 88
 The turn failed: AI_APICallError
 [text not visible to auditors in this tenant]
 Steps
