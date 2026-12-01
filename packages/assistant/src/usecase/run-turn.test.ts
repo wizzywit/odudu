@@ -95,7 +95,7 @@ describe('runTurn', () => {
     const { deps } = depsFor(model, { profile: SIGN_IN_TROUBLE });
     await finish(deps);
     const offered = (model.doStreamCalls[0]?.tools ?? []).map((tool) => tool.name).sort();
-    expect(offered).toEqual([...SIGN_IN_TROUBLE.tools].sort());
+    expect(offered).toEqual([...SIGN_IN_TROUBLE.tools, 'console_howto'].sort());
   });
 
   it('puts the profile’s guidance in the instructions', async () => {

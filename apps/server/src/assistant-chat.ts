@@ -16,9 +16,10 @@ import {
   type TurnSummary,
 } from '@odudu/assistant';
 import { auditRepository } from '@odudu/domain-audit';
+import { effectiveRoles } from '@odudu/domain-authz';
 import { withTenant, withTenantRetrying } from '@odudu/db';
 import { agentInstanceRepository, type AgentInstanceRecord } from '@odudu/domain-agents';
-import { ADMIN_API_AUDIENCE, clientRepository } from '@odudu/domain-tenant';
+import { ADMIN_API_AUDIENCE, ADMIN_CLIENT_ID, clientRepository } from '@odudu/domain-tenant';
 import { newId } from '@odudu/kernel';
 import { TOOLS, type ToolResult, type WriteBudget } from '@odudu/mcp';
 import {
@@ -42,7 +43,7 @@ import {
   type AssistantIdentity,
 } from '#/assistant-call';
 import { approvalPortsFor } from '#/assistant-approvals';
-import { capabilitiesOf, targetFactsFor } from '#/assistant-tier-facts';
+import { targetFactsFor } from '#/assistant-tier-facts';
 
 export type { AssistantChatParts } from '#/assistant-call';
 
@@ -535,6 +536,20 @@ function continuableCheck(parts: AssistantChatParts): NonNullable<ChatDeps['cont
     });
 }
 
+// The admin capabilities the caller holds in their own tenant, composites
+// expanded: the same reading the admin API's ceiling is computed from.
+async function ownerCapabilitiesOf(
+  parts: AssistantChatParts,
+  caller: ChatCaller,
+): Promise<ReadonlySet<string>> {
+  const roles = await withTenantRetrying(parts.database.db, caller.tenantId, (tx) =>
+    effectiveRoles(tx, caller.ownerSubjectId),
+  );
+  return new Set(
+    roles.filter((role) => role.clientKey === ADMIN_CLIENT_ID).map((role) => role.name),
+  );
+}
+
 /** The assistant's chat, wired to this process: its database, its admin API and its models. */
 export function assistantChatFor(parts: AssistantChatParts): Chat {
   const mint = assistantTokenMint(parts);
@@ -550,7 +565,7 @@ export function assistantChatFor(parts: AssistantChatParts): Chat {
     continuable: continuableCheck(parts),
     approvals: approvalPortsFor(parts),
     targetFacts: (caller) => targetFactsFor(parts.database, caller),
-    capabilities: (caller) => capabilitiesOf(parts.database, caller),
+    ownerCapabilities: (caller) => ownerCapabilitiesOf(parts, caller),
     approvalSecret: deriveApprovalSecret(parts.kek),
     knownSecrets: parts.knownSecrets ?? [],
     now: parts.now ?? (() => new Date()),

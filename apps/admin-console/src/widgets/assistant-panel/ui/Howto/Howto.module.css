@@ -1,0 +1,72 @@
+.howto {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border: var(--hairline);
+  border-inline-start: 3px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface-panel);
+  color: var(--ink-primary);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--type-15);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  font-size: var(--type-13);
+  line-height: 1.5;
+}
+
+.step {
+  min-inline-size: 0;
+  padding-inline-start: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.step::marker {
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.control {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface-sunken);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.note,
+.reason {
+  margin: 0;
+  font-size: var(--type-12);
+  color: var(--ink-muted);
+}
+
+.reasonLabel {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

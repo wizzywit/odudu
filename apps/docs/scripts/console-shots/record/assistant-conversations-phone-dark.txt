@@ -116,11 +116,11 @@ Mode
 Ask
 Act
 Ask reads and explains. It changes nothing.
-97% of your share of today’s allowance used
+94% of your share of today’s allowance used
 Ask about this tenant
 The assistant can read what you can read here: clients, subjects, roles, settings and the audit trail.
 In Ask mode it never changes anything.
-97% of your share of today’s allowance used
+94% of your share of today’s allowance used
 . 
 At the limit the assistant stops. It does not switch to another model.
 This page

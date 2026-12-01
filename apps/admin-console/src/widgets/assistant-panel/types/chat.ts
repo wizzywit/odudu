@@ -5,6 +5,7 @@ import type {
   AssistantPageContext,
   AssistantStopReason,
 } from '@odudu/contracts/admin';
+import type { HowtoCard, HowtoRecord } from '#/widgets/assistant-panel/types/howto';
 
 export type { AssistantBudgetLevel, AssistantBudgetWarning, AssistantMode, AssistantStopReason };
 export type PageContext = AssistantPageContext;
@@ -27,6 +28,8 @@ export type PanelPart =
       // The arguments the model gave, and the error the call ended in, if it did.
       input: unknown;
       error: string | null;
+      // The steps a finished `console_howto` call answered, when it did.
+      howto?: HowtoRecord[];
     };
 
 export type ChatStatus = 'submitted' | 'streaming' | 'ready' | 'error';
@@ -86,6 +89,8 @@ export interface StepLine {
   raw: string;
   // What became of the approval a finished write step carried, if it was one.
   outcome: string | null;
+  // The console steps this step answered, drawn under it, or none.
+  howto: HowtoCard[];
 }
 
 // What a message is made of, as the log lays it out: answer text cut at the

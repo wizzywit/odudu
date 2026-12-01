@@ -1,4 +1,4 @@
-import type { RegisteredTool, ToolResult } from '@odudu/mcp';
+import type { HowtoContext, RegisteredTool, ToolResult } from '@odudu/mcp';
 import {
   convertToModelMessages,
   stepCountIs,
@@ -11,6 +11,7 @@ import {
 } from 'ai';
 import { compactHistory } from '#/service/compact';
 import { boundHistory } from '#/service/context';
+import { HOWTO_TOOL, howtoSdkTool } from '#/service/howto';
 import { inputUpperBound } from '#/service/estimate';
 import { stepLimitFor } from '#/service/limits';
 import { maskEmailAddresses } from '#/service/mask-emails';
@@ -64,6 +65,11 @@ export interface RunTurnDeps {
   // What the server knows of a target, which decides whether a change that asks
   // more than tier A is proposed. Absent, only tier A changes are.
   readonly facts?: FactsReader;
+  // The admin capabilities the person holds, which `console_howto` compares with
+  // what a change needs; absent, none is reported missing.
+  readonly capabilities?: () => Promise<ReadonlySet<string>>;
+  // The conversation acts in a tenant other than the person's own.
+  readonly crossTenant?: boolean;
   // Signs each pending approval request, so one that was edited or never made here is
   // refused before its tool runs. Required whenever `approvals` is.
   readonly approvalSecret?: Uint8Array;
@@ -130,6 +136,12 @@ function metered(deps: RunTurnDeps): LanguageModel {
       },
     },
   });
+}
+
+// One answer per turn: what the person holds does not change within it.
+function once<T>(read: () => Promise<T>): () => Promise<T> {
+  let held: Promise<T> | undefined;
+  return () => (held ??= read());
 }
 
 interface Progress {
@@ -224,14 +236,24 @@ export async function startTurn(deps: RunTurnDeps, input: TurnInput): Promise<St
     ...assistantTools(deps.tools),
     ...(approvals === undefined ? [] : assistantWriteTools(deps.tools)),
   ]);
-  const tools = toSdkTools(
-    offered,
-    read,
-    masking(deps),
-    approvals === undefined
-      ? undefined
-      : (name, input, context) => approvals.write(name, input, context, read),
-  );
+  const tools: ToolSet = {
+    ...toSdkTools(
+      offered,
+      read,
+      masking(deps),
+      approvals === undefined
+        ? undefined
+        : (name, input, context) => approvals.write(name, input, context, read),
+    ),
+    [HOWTO_TOOL]: howtoSdkTool(
+      once(async (): Promise<HowtoContext> => ({
+        holds: await deps.capabilities?.(),
+        mode,
+        crossTenant: deps.crossTenant === true,
+      })),
+      masking(deps),
+    ),
+  };
   deps.trace?.onDecision(
     'narrowing',
     narrowingDecision(

@@ -316,7 +316,7 @@ describe('create and load', () => {
     async (held, offered) => {
       const w = await world();
       const model = scripted([answer('hi')]);
-      const { chat } = chatOver(model, { capabilities: () => Promise.resolve(new Set(held)) });
+      const { chat } = chatOver(model, { ownerCapabilities: () => Promise.resolve(new Set(held)) });
       const caller = callerOf(w, w.alice);
       const id = await started(chat, caller);
       const response = await streamOf(chat, caller, id, 'what happened?');

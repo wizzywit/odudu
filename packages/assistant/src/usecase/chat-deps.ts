@@ -232,8 +232,12 @@ interface ChatBase {
    * changes are proposed.
    */
   readonly targetFacts?: (caller: ChatCaller) => FactsReader;
-  /** The admin capabilities the caller holds; a tool they could not use is not offered. */
-  readonly capabilities?: (caller: ChatCaller) => Promise<ReadonlySet<string>>;
+  /**
+   * The admin capabilities the caller holds. They decide whether the steps the
+   * assistant hands them for a change are ones they can follow, and whether the
+   * audit reads are offered. Absent, none is claimed to be missing and nothing is withheld.
+   */
+  readonly ownerCapabilities?: (caller: ChatCaller) => Promise<ReadonlySet<string>>;
   /**
    * How a turn of one of the caller's conversations gets a token and runs a tool.
    * `turnId` names the turn, so each tool call's audit row can carry it.

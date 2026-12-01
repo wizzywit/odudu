@@ -11,6 +11,12 @@ import {
   TOOLS,
   UNPLACED_WRITES,
 } from '../../packages/mcp/src/service/catalogue.js';
+import { GUIDANCE_ENTRIES } from '../../packages/mcp/src/service/guidance.js';
+import {
+  GUIDANCE_STEPS_MAX,
+  GUIDANCE_STEPS_MIN,
+  guidanceSchema,
+} from '../../packages/contracts/src/admin/guidance.js';
 import { backticked, loadSource, REPO_ROOT, tableWithHeadings } from '../docs/markdown.js';
 import {
   ADMIN_ROUTES,
@@ -319,5 +325,97 @@ describe('the console assistant’s writes against the admin routes', () => {
     expect([...HUMAN_ONLY_WHY].sort()).toEqual(
       [...new Set(Object.values(HUMAN_ONLY_GROUPS))].sort(),
     );
+  });
+});
+
+// A write the assistant will not make is never a bare refusal: each human-only
+// entry and each write still on the ratchet has a record of the console steps.
+const PLAN = loadSource('docs/superpowers/plans/2026-11-27-p5c-act-surface.md');
+const owners = tableWithHeadings(PLAN, ['Entry or group', 'Owner', 'Note']).rows.map(
+  (cells) => cells[0] ?? '',
+);
+const RECORDS = GUIDANCE_ENTRIES.map((entry) => entry.guidance);
+const BOLD = /\*\*([^*]+)\*\*/gu;
+
+describe('the console steps behind every write the assistant will not make', () => {
+  it('gives every human-only entry a record of the kind that fits it, with a reason', () => {
+    for (const entry of HUMAN_ONLY) {
+      const parsed = guidanceSchema.safeParse(entry.guidance);
+      expect(parsed.success, `${entry.group}: ${parsed.error?.message ?? ''}`).toBe(true);
+      expect(['human-only', 'not-yet'], entry.group).toContain(entry.guidance.kind);
+      if (entry.group !== 'instance-level')
+        expect(entry.guidance.kind, entry.group).toBe('human-only');
+    }
+  });
+
+  it('gives every write on the ratchet a record, and keeps no record whose routes are placed', () => {
+    // The instance-level entry is human-only with a not-yet record: its routes are its own.
+    const owned = HUMAN_ONLY.map((entry) => entry.guidance.id);
+    const notYet = GUIDANCE_ENTRIES.filter(
+      (entry) => entry.guidance.kind === 'not-yet' && !owned.includes(entry.guidance.id),
+    );
+    const covered = notYet.flatMap((entry) => entry.routes);
+    for (const route of UNPLACED_WRITES) expect(covered, `${route} has no record`).toContain(route);
+    for (const route of covered) {
+      expect(UNPLACED_WRITES, `${route} is placed and keeps its record`).toContain(route);
+    }
+    expect(new Set(covered).size, 'a route on two records').toBe(covered.length);
+    // A record without a route stands for settings the one settings tool does not
+    // carry; it is stale once another tool serves that route.
+    const settingsTools = TOOLS.filter(
+      (tool) => tool.routeKey === 'PATCH /admin/tenants/:tenant/settings',
+    );
+    for (const entry of notYet.filter((held) => held.routes.length === 0)) {
+      expect(entry.guidance.id, 'a record without a route').toMatch(/^settings\./u);
+      expect(settingsTools, `${entry.guidance.id} is stale`).toHaveLength(1);
+    }
+  });
+
+  it('writes each record to the schema, with unique ids and the steps a person can follow', () => {
+    const ids = RECORDS.map((record) => record.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const record of RECORDS) {
+      const parsed = guidanceSchema.safeParse(record);
+      expect(parsed.success, `${record.id}: ${parsed.error?.message ?? ''}`).toBe(true);
+      expect(record.steps.length).toBeGreaterThanOrEqual(GUIDANCE_STEPS_MIN);
+      expect(record.steps.length).toBeLessThanOrEqual(GUIDANCE_STEPS_MAX);
+      expect(record.reason + record.steps.join(' '), record.id).not.toMatch(
+        /\bP\d|\bincrement\b/iu,
+      );
+    }
+  });
+
+  it('refuses a record that is incomplete', () => {
+    const good = RECORDS[0];
+    if (good === undefined) throw new Error('no record');
+    const bad = [
+      { ...good, steps: good.steps.slice(0, 2) },
+      { ...good, steps: [...good.steps, ...good.steps].slice(0, 8) },
+      { ...good, controls: [] },
+      { ...good, reason: 'one line\nanother' },
+      { ...good, prepare: { kind: 'form', fields: ['Client password'] } },
+      { ...good, prepare: { kind: 'form', fields: ['API key'] } },
+      { ...good, needs: 'do-anything' },
+    ];
+    for (const record of bad) expect(guidanceSchema.safeParse(record).success).toBe(false);
+  });
+
+  it('names, in the steps, only controls the record lists', () => {
+    for (const record of RECORDS) {
+      const steps = [
+        ...record.steps,
+        ...(record.variants ?? []).flatMap((variant) => variant.steps),
+      ];
+      const named = [...steps.join('\n').matchAll(BOLD)].map((match) => match[1] ?? '');
+      for (const name of named) expect(record.controls, `${record.id}: ${name}`).toContain(name);
+    }
+  });
+
+  it('has an owner for every group, and for the records of the ratchet, in the plan', () => {
+    for (const entry of HUMAN_ONLY) {
+      expect(owners.join('\n'), entry.group).toContain(`\`${entry.group}\``);
+    }
+    expect(owners.join('\n')).toContain('UNPLACED_WRITES');
+    expect(owners.join('\n')).toContain('settings.');
   });
 });

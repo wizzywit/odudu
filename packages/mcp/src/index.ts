@@ -54,3 +54,13 @@ export {
 } from '#/service/visible-tools';
 export { toolServer } from '#/adapter/tool-server';
 export type { RegisteredTool } from '#/service/tool';
+export {
+  GUIDANCE,
+  guidanceExists,
+  guidanceIdOfGroup,
+  guidanceFor,
+  howtoItems,
+  variantOf,
+  type GuidanceQuery,
+  type HowtoContext,
+} from '#/service/guidance';

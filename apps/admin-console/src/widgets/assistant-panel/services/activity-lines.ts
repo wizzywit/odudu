@@ -68,6 +68,11 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   },
 };
 
+// The tools the assistant runs itself, which the MCP catalogue does not hold.
+const LOCAL_PHRASES: Readonly<Record<string, Phrase>> = {
+  console_howto: { doing: 'Looking up the console steps', done: 'Found the console steps' },
+};
+
 const VERBS: Readonly<Record<string, Phrase>> = {
   list: { doing: 'Listing', done: 'Listed' },
   get: { doing: 'Reading', done: 'Read' },
@@ -93,7 +98,7 @@ export function phrasedTools(): string[] {
 }
 
 function phraseOf(name: string): Phrase {
-  const known = PHRASES[name];
+  const known = PHRASES[name] ?? LOCAL_PHRASES[name];
   if (known !== undefined) return known;
   const [verb = '', ...rest] = name.split('_');
   const noun = rest.join(' ');

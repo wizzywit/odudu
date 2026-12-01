@@ -91,7 +91,7 @@ interface Head {
 // tenant, that tenant's settings are read in a transaction of its own and the
 // stricter of the two applies; the limits stay the caller's tenant's, which pays.
 async function offeredToCaller(deps: ChatDeps, caller: ChatCaller) {
-  const held = await deps.capabilities?.(caller);
+  const held = await deps.ownerCapabilities?.(caller);
   return offeredTo(toolsFor(deps.tools, caller), held ?? null);
 }
 
@@ -610,6 +610,7 @@ async function runConversationTurn(
     const earlier = loaded.earlier;
     const original = start.kind === 'message' ? [...earlier, start.message] : earlier;
 
+    const holds = deps.ownerCapabilities;
     const started = await startTurn(
       {
         model,
@@ -618,6 +619,8 @@ async function runConversationTurn(
         maskEmails: prepared.maskEmails,
         tools: await offeredToCaller(deps, caller),
         ...(deps.targetFacts === undefined ? {} : { facts: deps.targetFacts(caller) }),
+        ...(holds === undefined ? {} : { capabilities: () => holds(caller) }),
+        crossTenant: crossTenant(caller),
         mode: prepared.mode,
         earlierSignIn: carriedOn,
         ...(deps.approvalSecret === undefined ? {} : { approvalSecret: deps.approvalSecret }),

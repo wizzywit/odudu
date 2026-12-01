@@ -470,6 +470,23 @@ export {
 } from '#/admin/keys';
 export { whoamiResponseSchema, type WhoamiResponse, ADMIN_CAPABILITIES } from '#/admin/whoami';
 export {
+  GUIDANCE_KINDS,
+  GUIDANCE_VARIANT_KINDS,
+  GUIDANCE_STEPS_MIN,
+  GUIDANCE_STEPS_MAX,
+  HOWTO_ITEMS_MAX,
+  SECRET_FIELD_NAME,
+  guidanceSchema,
+  howtoItemSchema,
+  howtoResultSchema,
+  howtoInputSchema,
+  type HowtoInput,
+  type Guidance,
+  type GuidanceVariantKind,
+  type HowtoItem,
+  type HowtoResult,
+} from '#/admin/guidance';
+export {
   ASSISTANT_MODES,
   assistantModeSchema,
   type AssistantMode,
