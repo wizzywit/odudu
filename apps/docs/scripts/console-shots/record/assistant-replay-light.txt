@@ -100,7 +100,7 @@ reason profile · profile free-chat · model id claude-model-for-screenshots · 
 Narrowed the tools
 mode ask · reads 62 · writes 12
 Budget reserved
-slot standard · tokens 55715 · fixed bytes 90125 · messages bytes 88
+slot standard · tokens 56442 · fixed bytes 91506 · messages bytes 88
 The turn failed: AI_APICallError
 [text not visible to auditors in this tenant]
 Steps

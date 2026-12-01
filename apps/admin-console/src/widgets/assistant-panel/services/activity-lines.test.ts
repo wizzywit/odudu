@@ -15,6 +15,16 @@ it('words a read from its name and a special tool from the table', () => {
   expect(hasPhrase('get_subject_lockout')).toBe(true);
 });
 
+it('words the tool the assistant runs itself, which the catalogue does not hold', () => {
+  expect(activityLine({ name: 'console_howto', state: 'running' }).text).toBe(
+    'Looking up the console steps',
+  );
+  expect(activityLine({ name: 'console_howto', state: 'done' }).text).toBe(
+    'Found the console steps',
+  );
+  expect(phrasedTools()).not.toContain('console_howto');
+});
+
 it('says what became of a step, and keeps the time it took', () => {
   expect(activityLine({ name: 'list_roles', state: 'failed' }).text).toBe('Listing roles failed');
   expect(activityLine({ name: 'create_group', state: 'waiting' }).text).toBe(

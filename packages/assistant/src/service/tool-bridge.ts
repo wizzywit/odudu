@@ -2,6 +2,7 @@ import type { RegisteredTool, ToolResult } from '@odudu/mcp';
 import { tool, type ToolSet } from 'ai';
 import { cutText } from '#/service/cut';
 import { fence, FENCE_CLOSE, FENCE_OPEN } from '#/service/fence';
+import { ADMIN_REACH_GUIDANCE, humanOnlyResult } from '#/service/human-only';
 
 export { FENCE_CLOSE, FENCE_OPEN };
 
@@ -75,16 +76,6 @@ const MOVED = {
   },
 };
 
-// What the model reads when the target became one the assistant never changes.
-const HUMAN_ONLY = {
-  error: {
-    title: 'The change was not made',
-    detail:
-      'What it would change now reaches an administrator capability, which the assistant never ' +
-      'changes, so nothing was changed. Tell the person they can make it in the console.',
-  },
-};
-
 // What the model is told when a call fails before the tool answers. The
 // failure's own text is the composition's and is not passed on.
 const FAILED = { error: { title: 'The tool could not be run' } };
@@ -122,7 +113,7 @@ export function toSdkTools(
                   : outcome.kind === 'moved'
                     ? MOVED
                     : outcome.kind === 'human_only'
-                      ? HUMAN_ONLY
+                      ? humanOnlyResult(ADMIN_REACH_GUIDANCE)
                       : NOT_APPROVED,
               mask,
             );

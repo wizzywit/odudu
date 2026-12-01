@@ -34,6 +34,7 @@ import {
   MISSING_DENIAL,
   UNREADABLE_DENIAL,
 } from '#/service/proposal-rules';
+import { HOWTO_TOOL, humanOnlyDenial } from '#/service/human-only';
 import { tierOf, type FactsReader, type Tier } from '#/service/tier';
 import { approvalPolicy, ASK_MODE_DENIAL } from '#/service/approval-policy';
 import type { CallWrite } from '#/service/tool-bridge';
@@ -136,7 +137,9 @@ export async function tierFor(
     granted: grantsOf(tool, input),
   });
   const outcome = tierOf(tool, { kind }, read);
-  return typeof outcome === 'object' ? { denied: HUMAN_ONLY_DENIAL } : outcome;
+  return typeof outcome === 'object'
+    ? { denied: humanOnlyDenial(outcome.x, HUMAN_ONLY_DENIAL) }
+    : outcome;
 }
 
 async function propose(
@@ -211,6 +214,9 @@ export function toolApprovalFor(deps: PolicyDeps): (options: {
 }) => Promise<ToolApprovalStatus> {
   const byName = new Map(deps.tools.map((tool) => [tool.name, tool]));
   return async ({ toolCall, messages }) => {
+    // The how-to answer reads a registry in this process: no door, nothing to approve.
+    // Only while the name is not a catalogue tool: the catalogue never holds it.
+    if (toolCall.toolName === HOWTO_TOOL && !byName.has(HOWTO_TOOL)) return undefined;
     const entry = byName.get(toolCall.toolName);
     if (entry === undefined) return { type: 'denied', reason: FAILED_DENIAL };
     const verdict = approvalPolicy({

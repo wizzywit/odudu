@@ -3,7 +3,8 @@ import type { Entry } from '#/widgets/assistant-panel/types/approvals';
 import type { StepLine } from '#/widgets/assistant-panel/types/chat';
 
 // The steps the feed lists. Open, all of them. Put away, only those that must
-// stay in view: a step that failed or was refused, and a change that has a card.
+// stay in view: a step that failed or was refused, a change that has a card, and
+// console steps the person was given.
 export function visibleSteps(
   steps: readonly StepLine[],
   open: boolean,
@@ -11,7 +12,11 @@ export function visibleSteps(
 ): StepLine[] {
   if (open) return [...steps];
   return steps.filter(
-    (step) => step.state === 'failed' || step.state === 'denied' || carded.has(step.id),
+    (step) =>
+      step.state === 'failed' ||
+      step.state === 'denied' ||
+      carded.has(step.id) ||
+      step.howto.length > 0,
   );
 }
 

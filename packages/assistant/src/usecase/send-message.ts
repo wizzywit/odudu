@@ -605,6 +605,7 @@ async function runConversationTurn(
     const earlier = loaded.earlier;
     const original = start.kind === 'message' ? [...earlier, start.message] : earlier;
 
+    const holds = deps.ownerCapabilities;
     const started = await startTurn(
       {
         model,
@@ -613,6 +614,8 @@ async function runConversationTurn(
         maskEmails: prepared.maskEmails,
         tools: toolsFor(deps.tools, caller),
         ...(deps.targetFacts === undefined ? {} : { facts: deps.targetFacts(caller) }),
+        ...(holds === undefined ? {} : { capabilities: () => holds(caller) }),
+        crossTenant: crossTenant(caller),
         mode: prepared.mode,
         earlierSignIn: carriedOn,
         ...(deps.approvalSecret === undefined ? {} : { approvalSecret: deps.approvalSecret }),

@@ -122,6 +122,7 @@ it('draws a message as its blocks, with the steps worded and toned, and a person
           duration: null,
           raw: expect.stringContaining('"limit": 3') as string,
           outcome: null,
+          howto: [],
         },
       ],
     },
