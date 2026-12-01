@@ -1,14 +1,14 @@
 import { TOOLS, type RegisteredTool } from '@odudu/mcp';
 import { describe, expect, it } from 'vitest';
-import { assistantTools, assistantWriteTools, toolsFor } from '#/service/tool-set';
+import { assistantTools, assistantWriteTools, offeredTo, toolsFor } from '#/service/tool-set';
 
 describe('assistantTools', () => {
-  it('keeps the reads and drops the audit tools', () => {
+  it('keeps the reads, the audit reads among them', () => {
     const names = assistantTools(TOOLS).map((tool) => tool.name);
     expect(names).toContain('list_clients');
-    expect(names).not.toContain('list_audit');
-    expect(names).not.toContain('count_audit');
-    expect(TOOLS.filter((tool) => tool.access === 'read').length - names.length).toBe(2);
+    expect(names).toContain('list_audit');
+    expect(names).toContain('count_audit');
+    expect(TOOLS.filter((tool) => tool.access === 'read').length - names.length).toBe(0);
   });
 
   it('drops a read of the agents or the assistant’s own routes, however it is named', () => {
@@ -18,10 +18,36 @@ describe('assistantTools', () => {
         tool('GET /admin/tenants/:tenant/agents'),
         tool('GET /admin/tenants/:tenant/agents/:id'),
         tool('GET /admin/tenants/:tenant/assistant/activity'),
-        tool('GET /admin/tenants/:tenant/audit/count'),
         tool('GET /admin/tenants/:tenant/clients'),
       ]).map((entry) => entry.routeKey),
     ).toEqual(['GET /admin/tenants/:tenant/clients']);
+  });
+});
+
+describe('offeredTo', () => {
+  const names = (held: ReadonlySet<string> | null) =>
+    offeredTo(assistantTools(TOOLS), held).map((tool) => tool.name);
+
+  it('offers the audit reads to a person who holds view-audit, and to nobody else', () => {
+    expect(names(new Set(['view-audit']))).toEqual(
+      expect.arrayContaining(['list_audit', 'count_audit']),
+    );
+    expect(names(new Set(['manage-clients']))).not.toContain('list_audit');
+    expect(names(new Set(['manage-clients']))).not.toContain('count_audit');
+    expect(names(new Set())).toContain('list_clients');
+    expect(names(new Set())).toContain('list_subjects');
+  });
+
+  it('judges nothing when what the person holds is not known', () => {
+    expect(names(null)).toContain('list_audit');
+  });
+
+  it('offers the audit reads to a holder in Act as it does in Ask', () => {
+    const held = new Set(['view-audit', 'manage-clients']);
+    const offered = offeredTo([...assistantTools(TOOLS), ...assistantWriteTools(TOOLS)], held);
+    expect(offered.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining(['list_audit', 'count_audit']),
+    );
   });
 });
 

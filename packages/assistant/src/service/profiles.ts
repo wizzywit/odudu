@@ -3,7 +3,7 @@ import type { RegisteredTool } from '@odudu/mcp';
 import { MAX_OUTPUT_TOKENS } from '#/service/request-size';
 import type { Slot } from '#/service/slots';
 
-export type ProfileId = 'free-chat' | 'why-cant-sign-in' | 'review-client';
+export type ProfileId = 'free-chat' | 'why-cant-sign-in' | 'review-client' | 'explain-event';
 
 /** The modes a profile runs in: one of them, or either. */
 export type ProfileMode = AssistantMode | 'any';
@@ -86,7 +86,28 @@ export const REVIEW_CLIENT = {
     'Do not propose changes to make: say what to look at.',
 } as const satisfies TaskProfile;
 
-export const PROFILES: readonly TaskProfile[] = [FREE_CHAT, SIGN_IN_TROUBLE, REVIEW_CLIENT];
+export const EXPLAIN_EVENT = {
+  id: 'explain-event',
+  mode: 'ask',
+  slot: 'standard',
+  tools: ['list_audit', 'count_audit'],
+  subagents: 'never',
+  maxSteps: 6,
+  maxTokens: 4096,
+  guidance:
+    'Explain an event in the audit trail. Read it from the trail: say who acted (the actor and the client), ' +
+    'what the action was, what it acted on, and whether it was allowed, refused or failed, each from the row. ' +
+    'Where the events around it help, read the ones from the same request or the same actor in a narrow time range, ' +
+    'and count a range before listing it. The trail leaves out what the assistant itself did, so never say ' +
+    'a gap in it means nothing happened. Say what you could not tell from the rows.',
+} as const satisfies TaskProfile;
+
+export const PROFILES: readonly TaskProfile[] = [
+  FREE_CHAT,
+  SIGN_IN_TROUBLE,
+  REVIEW_CLIENT,
+  EXPLAIN_EVENT,
+];
 
 /** The profile a conversation names, or undefined for one this server does not know. */
 export function profileById(id: string): TaskProfile | undefined {

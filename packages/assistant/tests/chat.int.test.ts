@@ -308,6 +308,26 @@ describe('create and load', () => {
     expect(prompt).not.toContain('This conversation is in Act mode');
   });
 
+  it.each([
+    [['view-audit'], true],
+    [['manage-clients'], false],
+  ])(
+    'offers the audit reads only to an administrator who holds view-audit (%j)',
+    async (held, offered) => {
+      const w = await world();
+      const model = scripted([answer('hi')]);
+      const { chat } = chatOver(model, { capabilities: () => Promise.resolve(new Set(held)) });
+      const caller = callerOf(w, w.alice);
+      const id = await started(chat, caller);
+      const response = await streamOf(chat, caller, id, 'what happened?');
+      await response.text();
+      const names = (model.doStreamCalls[0]?.tools ?? []).map((tool) => tool.name);
+      expect(names.includes('list_audit')).toBe(offered);
+      expect(names.includes('count_audit')).toBe(offered);
+      expect(names).toContain('list_clients');
+    },
+  );
+
   it('refuses Act in a tenant whose modes lack it, and writes nothing', async () => {
     const w = await world();
     const { chat } = chatOver(scripted([answer('hi')]), {

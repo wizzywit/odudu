@@ -42,7 +42,7 @@ import {
   type AssistantIdentity,
 } from '#/assistant-call';
 import { approvalPortsFor } from '#/assistant-approvals';
-import { targetFactsFor } from '#/assistant-tier-facts';
+import { capabilitiesOf, targetFactsFor } from '#/assistant-tier-facts';
 
 export type { AssistantChatParts } from '#/assistant-call';
 
@@ -550,6 +550,7 @@ export function assistantChatFor(parts: AssistantChatParts): Chat {
     continuable: continuableCheck(parts),
     approvals: approvalPortsFor(parts),
     targetFacts: (caller) => targetFactsFor(parts.database, caller),
+    capabilities: (caller) => capabilitiesOf(parts.database, caller),
     approvalSecret: deriveApprovalSecret(parts.kek),
     knownSecrets: parts.knownSecrets ?? [],
     now: parts.now ?? (() => new Date()),

@@ -28,6 +28,8 @@ export interface ListAuditInput {
   readonly outcome?: 'allowed' | 'refused' | 'failed' | undefined;
   readonly from?: Date | undefined;
   readonly to?: Date | undefined;
+  /** Set for a reader that may not see the assistant's own record. */
+  readonly withoutOwnRecordOf?: string | undefined;
 }
 
 export type ListAuditOutcome =
@@ -179,6 +181,9 @@ export async function listAudit(
     ...(input.outcome !== undefined ? { outcome: input.outcome } : {}),
     ...(input.from !== undefined ? { from: input.from } : {}),
     ...(input.to !== undefined ? { to: input.to } : {}),
+    ...(input.withoutOwnRecordOf !== undefined
+      ? { withoutOwnRecordOf: input.withoutOwnRecordOf }
+      : {}),
     ...(after !== undefined ? { after } : {}),
     limit: input.limit + 1,
   });

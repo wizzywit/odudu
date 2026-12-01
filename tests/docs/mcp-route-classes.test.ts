@@ -91,9 +91,12 @@ const OFFERED_READS = new Set(assistantTools(TOOLS).map((tool) => tool.routeKey)
 const HUMAN_ONLY_GROUP_OF = new Map(
   HUMAN_ONLY.flatMap((entry) => entry.routes.map((route) => [route, entry.group] as const)),
 );
+// The reads whose answer to the assistant's token leaves out its own record
+// (the audit repository's own-record condition).
+const MINUS_OWN_RECORD = new Set([`GET ${TENANT}/audit`, `GET ${TENANT}/audit/count`]);
 function assistantCell(key: string): string {
   if (key.startsWith('GET ')) {
-    if (OFFERED_READS.has(key)) return 'yes';
+    if (OFFERED_READS.has(key)) return MINUS_OWN_RECORD.has(key) ? 'yes, minus own record' : 'yes';
     return TOOL_BY_ROUTE.has(key) ? 'no: own record' : `no: ${NOT_TOOL_KINDS[key] ?? 'unplaced'}`;
   }
   const tool = TOOLS.find((candidate) => candidate.routeKey === key);

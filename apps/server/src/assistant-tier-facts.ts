@@ -1,7 +1,8 @@
 import type { ChatCaller, FactsReader } from '@odudu/assistant';
 import { withTenantRetrying, type DatabaseHandle } from '@odudu/db';
+import { effectiveRoles } from '@odudu/domain-authz';
 import { clientRepository } from '@odudu/domain-tenant';
-import { targetAdminReach } from '@odudu/protocol-admin';
+import { heldCapabilities, targetAdminReach } from '@odudu/protocol-admin';
 
 // What an unreadable or unknown target counts as: the most the assistant must
 // never touch, so a change that cannot be judged is not proposed.
@@ -58,4 +59,22 @@ export function targetFactsFor(database: DatabaseHandle, caller: ChatCaller): Fa
       };
     });
   };
+}
+
+/**
+ * The admin capabilities the administrator holds in their own tenant, which is
+ * where their roles live whichever tenant the conversation acts in.
+ */
+export function capabilitiesOf(
+  database: DatabaseHandle,
+  caller: ChatCaller,
+): Promise<ReadonlySet<string>> {
+  return heldCapabilities(
+    {
+      effectiveRoles: (tenantId, subjectId) =>
+        withTenantRetrying(database.db, tenantId, (tx) => effectiveRoles(tx, subjectId)),
+    },
+    caller.tenantId,
+    caller.ownerSubjectId,
+  );
 }

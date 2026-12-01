@@ -50,7 +50,7 @@ export {
   crossTenant,
   settingsOfTwo,
 } from '#/service/conversation-access';
-export { toolsFor } from '#/service/tool-set';
+export { offeredTo, toolsFor } from '#/service/tool-set';
 export { profileById } from '#/service/profiles';
 export type { TaskProfile } from '#/service/profiles';
 export type { StatusDeps } from '#/usecase/status';

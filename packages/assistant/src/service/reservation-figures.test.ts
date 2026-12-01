@@ -31,14 +31,14 @@ describe('the reservation figures the documentation quotes', () => {
     const least = reservationTokens({ fixedBytes, messagesBytes: 100 });
     const most = reservationTokens({ fixedBytes, messagesBytes: MAX_REQUEST_TOKENS - fixedBytes });
 
-    expect(least).toBeGreaterThan(35_000);
-    expect(least).toBeLessThan(39_000);
+    expect(least).toBeGreaterThan(37_000);
+    expect(least).toBeLessThan(41_000);
     expect(most).toBeGreaterThan(130_000);
     expect(most).toBeLessThan(135_000);
     // A quarter of the month must hold one reservation: below four times the least,
     // none is admitted, and below four times the most some are refused.
-    expect(4 * least).toBeGreaterThan(140_000);
-    expect(4 * least).toBeLessThan(156_000);
+    expect(4 * least).toBeGreaterThan(150_000);
+    expect(4 * least).toBeLessThan(165_000);
     expect(4 * most).toBeGreaterThan(520_000);
     expect(4 * most).toBeLessThan(540_000);
   });

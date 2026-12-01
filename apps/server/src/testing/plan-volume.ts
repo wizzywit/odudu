@@ -40,7 +40,7 @@ export const PLAN_VOLUME = {
   mail: 100_000,
   logoutDeliveries: 100_000,
   assertionIds: 100_000,
-  auditEvents: 600_000,
+  auditEvents: 1_000_000,
   auditEventsPerOtherTenant: 80,
   // Rows of a resource type and an outcome the main run does not hold, older
   // than all of it, so a read narrowed by either cannot find its page by

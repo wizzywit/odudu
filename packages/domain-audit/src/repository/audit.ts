@@ -3,6 +3,7 @@ import { newId } from '@odudu/kernel';
 import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { type PgInsertValue } from 'drizzle-orm/pg-core';
 import { auditEvents, type AuditEventRecord } from '#/schema/audit-events';
+import { ownRecordExclusion } from '#/service/own-record';
 import {
   assertActionKnown,
   assertDetailAllowed,
@@ -28,6 +29,11 @@ export interface AuditEventCriteria {
   readonly outcome?: 'allowed' | 'refused' | 'failed' | undefined;
   readonly from?: Date | undefined;
   readonly to?: Date | undefined;
+  /**
+   * The client of a reader that may not see the assistant's own record: rows
+   * it made are left out of the listing and the count, whatever else is set.
+   */
+  readonly withoutOwnRecordOf?: string | undefined;
 }
 
 export interface AuditEventFilter extends AuditEventCriteria {
@@ -61,6 +67,9 @@ function criteriaConditions(filter: AuditEventCriteria): SQL[] {
   }
   if (filter.to !== undefined) {
     conditions.push(sql`${auditEvents.occurredAt} <= ${filter.to.toISOString()}::timestamptz`);
+  }
+  if (filter.withoutOwnRecordOf !== undefined) {
+    conditions.push(ownRecordExclusion(filter.withoutOwnRecordOf));
   }
   return conditions;
 }

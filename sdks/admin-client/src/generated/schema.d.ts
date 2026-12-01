@@ -9936,7 +9936,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description The kind of conversation: `free-chat`, the default, or a task, `why-cant-sign-in` or `review-client`, which only reads. A profile this server does not offer, or a `mode` the profile does not run in, is refused with `400`. */
+                        /** @description The kind of conversation: `free-chat`, the default, or a task, `why-cant-sign-in`, `review-client` or `explain-event`, which only reads. A profile this server does not offer, or a `mode` the profile does not run in, is refused with `400`. */
                         profile?: string;
                         /**
                          * @description Whether the assistant may only read (`ask`, the default) or may also propose changes (`act`).
@@ -10536,9 +10536,14 @@ export interface paths {
                                 } | null;
                                 /** @description For a change that replaces a list: the names it adds and the names it removes, each shown whole, at most 40 a side; absent for any other change. */
                                 diff?: {
-                                    /** @constant */
+                                    /**
+                                     * @description Always `set`: the change replaces a list.
+                                     * @constant
+                                     */
                                     kind: "set";
+                                    /** @description The names the change adds, each shown whole. */
                                     added: string[];
+                                    /** @description The names the change removes, each shown whole. */
                                     removed: string[];
                                 };
                                 /** @description When the approval ends, by the server’s clock. A decision after it is refused; a card never extends it. */

@@ -2,7 +2,7 @@ import { toUIMessageStream, type UIMessage, type UIMessageChunk } from 'ai';
 import { approvalCardRepository } from '#/repository/approvals';
 import type { AssistantTx } from '#/repository/tx';
 import { conversationRepository, type ConversationMode } from '#/repository/conversations';
-import { toolsFor } from '#/service/tool-set';
+import { offeredTo, toolsFor } from '#/service/tool-set';
 import {
   actsInTenantOf,
   conversationIsCallers,
@@ -90,6 +90,11 @@ interface Head {
 // null for one that is not the caller's. Where the caller acts in another
 // tenant, that tenant's settings are read in a transaction of its own and the
 // stricter of the two applies; the limits stay the caller's tenant's, which pays.
+async function offeredToCaller(deps: ChatDeps, caller: ChatCaller) {
+  const held = await deps.capabilities?.(caller);
+  return offeredTo(toolsFor(deps.tools, caller), held ?? null);
+}
+
 async function readHead(deps: ChatDeps, caller: ChatCaller, id: string): Promise<Head | null> {
   const home = await deps.transact(caller.tenantId, async (tx) => {
     const record = await conversationRepository(tx).byId(id);
@@ -611,7 +616,7 @@ async function runConversationTurn(
         profile,
         tenantText: prepared.pageContext,
         maskEmails: prepared.maskEmails,
-        tools: toolsFor(deps.tools, caller),
+        tools: await offeredToCaller(deps, caller),
         ...(deps.targetFacts === undefined ? {} : { facts: deps.targetFacts(caller) }),
         mode: prepared.mode,
         earlierSignIn: carriedOn,

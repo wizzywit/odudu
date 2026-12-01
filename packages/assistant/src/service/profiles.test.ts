@@ -8,6 +8,7 @@ import {
   profileById,
   PROFILES,
   REVIEW_CLIENT,
+  EXPLAIN_EVENT,
   SIGN_IN_TROUBLE,
 } from '#/service/profiles';
 import { assistantTools, assistantWriteTools } from '#/service/tool-set';
@@ -52,8 +53,13 @@ describe('the profiles', () => {
     );
   });
 
+  it('give the event explanation the two audit reads and nothing else', () => {
+    expect(profileById('explain-event')).toBe(EXPLAIN_EVENT);
+    expect([...EXPLAIN_EVENT.tools]).toEqual(['list_audit', 'count_audit']);
+  });
+
   it('read only, and take no sub-agent', () => {
-    for (const profile of [SIGN_IN_TROUBLE, REVIEW_CLIENT]) {
+    for (const profile of [SIGN_IN_TROUBLE, REVIEW_CLIENT, EXPLAIN_EVENT]) {
       expect(profile.mode).toBe('ask');
       expect(profile.subagents).toBe('never');
     }

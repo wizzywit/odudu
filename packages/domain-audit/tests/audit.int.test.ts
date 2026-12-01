@@ -180,6 +180,39 @@ describe('record and list', () => {
     });
   });
 
+  it('leaves out the assistant’s own record, and a foreign tenant’s rows stay out of reach', async () => {
+    const reader = newId();
+    await expectCrossTenantMethodProbe(app.db, {
+      seed: async (tx, tenantId) => {
+        await seedTenant(tx, tenantId);
+        await auditRepository(tx).record({
+          eventType: 'admin_mutation',
+          action: 'assistant.turn',
+          outcome: 'allowed',
+          detail: {},
+        });
+        await auditRepository(tx).record({
+          eventType: 'admin_mutation',
+          action: 'client.amend',
+          outcome: 'allowed',
+          detail: {},
+        });
+      },
+      verifySeeded: async (tx) => {
+        const rows = await auditRepository(tx).list({ withoutOwnRecordOf: reader, limit: 10 });
+        expect(rows.map((row) => row.action)).toEqual(['client.amend']);
+        expect((await auditRepository(tx).list({ limit: 10 })).length).toBe(2);
+      },
+      attempt: async (tx) => ({
+        listed: await auditRepository(tx).list({ withoutOwnRecordOf: reader, limit: 10 }),
+        counted: await auditRepository(tx).count({ withoutOwnRecordOf: reader }, 10),
+      }),
+      expectBlocked: (result) => {
+        expect(result).toEqual({ listed: [], counted: { count: 0, capped: false } });
+      },
+    });
+  });
+
   it('counts what the listing lists under the same criteria, capped, and nothing across tenants', async () => {
     const tenantId = newId();
     await withTenant(app.db, tenantId, async (tx) => {
