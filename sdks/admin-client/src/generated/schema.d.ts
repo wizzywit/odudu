@@ -10536,9 +10536,14 @@ export interface paths {
                                 } | null;
                                 /** @description For a change that replaces a list: the names it adds and the names it removes, each shown whole, at most 40 a side; absent for any other change. */
                                 diff?: {
-                                    /** @constant */
+                                    /**
+                                     * @description Always `set`: the change replaces a list.
+                                     * @constant
+                                     */
                                     kind: "set";
+                                    /** @description The names the change adds, each shown whole. */
                                     added: string[];
+                                    /** @description The names the change removes, each shown whole. */
                                     removed: string[];
                                 };
                                 /** @description When the approval ends, by the server’s clock. A decision after it is refused; a card never extends it. */
