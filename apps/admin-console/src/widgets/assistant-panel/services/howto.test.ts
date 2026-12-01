@@ -106,11 +106,22 @@ it('draws a record as a card that opens its page in the tenant the conversation 
   ]);
 });
 
-it('says the person does not hold the capability when the server chose that variant', () => {
+it('tells a person who lacks the capability so and nothing of the steps, pages or controls', () => {
   const records = readHowto(answer({ ...RECORD, variant: 'own-capability' })) ?? [];
-  expect(howtoCards(records, 'demo')[0]?.note).toBe(
-    'You do not hold the manage-sessions capability. Ask an administrator who does.',
-  );
+  const [card] = howtoCards(records, 'demo');
+  expect(card).toMatchObject({
+    heading: 'Not available to you',
+    steps: [],
+    href: null,
+    note: 'You do not hold the manage-sessions capability. Ask an administrator who does.',
+  });
+  expect(JSON.stringify(card)).not.toContain('Sessions');
+});
+
+it('reads nothing from a record whose path is not a console path', () => {
+  for (const path of ['sessions', '//evil.example', '/a/../b', '/Sessions', '/x?y=1']) {
+    expect(readHowto(answer({ ...RECORD, path })), path).toBeNull();
+  }
 });
 
 it('draws the steps of a variant when the record has them, and its own otherwise', () => {

@@ -14,10 +14,10 @@ const USAGE = {
 
 type Part = Record<string, unknown>;
 
-const call = (input: unknown): Part[] => [
+const call = (input: unknown, id = 'h-1'): Part[] => [
   {
     type: 'tool-call',
-    toolCallId: 'h-1',
+    toolCallId: id,
     toolName: HOWTO_TOOL,
     input: JSON.stringify(input),
   },
@@ -114,12 +114,28 @@ describe('console_howto in a turn', () => {
     expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain('groups.change');
   });
 
-  it('is not offered to a task, which has the reads it names and nothing else', async () => {
+  it('is offered to a task too, beside the reads it names', async () => {
     const { deps } = setup('ask', false);
     const { started } = await run({
       ...deps,
       profile: { ...FREE_CHAT, maxSteps: 5, tools: ['get_subject'] },
     });
-    expect(Object.keys(started.tools)).not.toContain(HOWTO_TOOL);
+    expect(Object.keys(started.tools)).toContain(HOWTO_TOOL);
+  });
+
+  it('is never a catalogue tool, so the bypass of approval cannot name one', () => {
+    expect(TOOLS.map((entry) => entry.name)).not.toContain(HOWTO_TOOL);
+  });
+
+  it('reads what the person holds once for a turn', async () => {
+    const capabilities = vi.fn(() => Promise.resolve(new Set(['manage-tenant'])));
+    const model = scripted([
+      call({ topic: 'delete a group' }),
+      call({ topic: 'delete a role' }, 'h-2'),
+      answer,
+    ]);
+    const { deps } = setup('act', true);
+    await run({ ...deps, model, capabilities });
+    expect(capabilities).toHaveBeenCalledTimes(1);
   });
 });

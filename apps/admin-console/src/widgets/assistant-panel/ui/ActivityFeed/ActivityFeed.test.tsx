@@ -137,7 +137,7 @@ it('keeps the console steps a finished answer gave in view, drawn from the resul
   );
   render(feed(steps, false));
   expect(screen.queryByText('Listed roles')).toBeNull();
-  const list = screen.getByRole('list', { name: 'Steps in the console' });
+  const list = screen.getByRole('list', { name: 'Sessions' });
   expect(within(list).getAllByRole('listitem')).toHaveLength(3);
   expect(screen.getByRole('link', { name: 'Open Sessions' })).toHaveAttribute(
     'href',

@@ -3,6 +3,7 @@ import { tenantPage } from '#/shared/lib/services/address';
 import { isRecord, parseJson } from '#/shared/lib/services/json';
 import {
   howtoFields,
+  howtoLockedHeading,
   howtoMissing,
   howtoNeeds,
   howtoOpen,
@@ -21,6 +22,9 @@ const FENCE_OPEN = '<tool-data>';
 const FENCE_CLOSE = '</tool-data>';
 
 export const HOWTO_TOOL = 'console_howto';
+
+// The contract's rule for a console path, so a value that is not one never becomes an address.
+const PATH = /^\/(?:[a-z]+(?:-[a-z]+)*(?:\/[a-z]+(?:-[a-z]+)*)*)?$/u;
 
 const VARIANTS: readonly string[] = ['own-capability', 'act-off', 'cross-tenant'];
 
@@ -71,6 +75,7 @@ function recordOf(value: unknown): HowtoRecord | null {
   if (typeof id !== 'string' || typeof area !== 'string' || typeof path !== 'string') return null;
   if (typeof needs !== 'string' || typeof reason !== 'string') return null;
   if (kind !== 'human-only' && kind !== 'not-yet') return null;
+  if (!PATH.test(path)) return null;
   const variant = typeof value.variant === 'string' && VARIANTS.includes(value.variant);
   return {
     id,
@@ -133,13 +138,26 @@ function preparedOf(prepare: HowtoRecord['prepare']): string | null {
 
 export function howtoCards(records: readonly HowtoRecord[], pagesIn: string): HowtoCard[] {
   return records.map((record) => {
+    // A person who lacks the capability is told so and nothing more: the pages
+    // and controls of a change beyond their rights are not theirs to learn.
+    if (record.variant === 'own-capability') {
+      return {
+        id: record.id,
+        heading: howtoLockedHeading(),
+        steps: [],
+        note: howtoMissing(record.needs),
+        reason: record.reason,
+        prepared: null,
+        href: null,
+        openLabel: '',
+      };
+    }
     const href = hrefOf(record.path, pagesIn);
     return {
       id: record.id,
       heading: record.area,
       steps: stepsFor(record).map(segmentsOf),
-      note:
-        record.variant === 'own-capability' ? howtoMissing(record.needs) : howtoNeeds(record.needs),
+      note: howtoNeeds(record.needs),
       reason: record.reason,
       prepared: preparedOf(record.prepare),
       href,

@@ -118,7 +118,6 @@ export const PANEL_WORDING = {
   stepRawLabel: 'The call as sent',
   stepRawError: 'It failed with',
   stepRawCut: '(the rest of the call is not shown)',
-  howtoLabel: 'Steps in the console',
   howtoReasonLabel: 'Why the assistant does not do this',
   closedNote: 'The connection closed before the answer finished.',
   failedTitle: 'The assistant could not finish',
@@ -238,6 +237,10 @@ export function howtoNeeds(needs: string): string {
 
 export function howtoMissing(needs: string): string {
   return `You do not hold the ${needs} capability. Ask an administrator who does.`;
+}
+
+export function howtoLockedHeading(): string {
+  return 'Not available to you';
 }
 
 export function howtoOpen(page: string): string {

@@ -215,7 +215,8 @@ export function toolApprovalFor(deps: PolicyDeps): (options: {
   const byName = new Map(deps.tools.map((tool) => [tool.name, tool]));
   return async ({ toolCall, messages }) => {
     // The how-to answer reads a registry in this process: no door, nothing to approve.
-    if (toolCall.toolName === HOWTO_TOOL) return undefined;
+    // Only while the name is not a catalogue tool: the catalogue never holds it.
+    if (toolCall.toolName === HOWTO_TOOL && !byName.has(HOWTO_TOOL)) return undefined;
     const entry = byName.get(toolCall.toolName);
     if (entry === undefined) return { type: 'denied', reason: FAILED_DENIAL };
     const verdict = approvalPolicy({

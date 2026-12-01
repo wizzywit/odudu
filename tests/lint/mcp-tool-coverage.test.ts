@@ -349,16 +349,25 @@ describe('the console steps behind every write the assistant will not make', () 
   });
 
   it('gives every write on the ratchet a record, and keeps no record whose routes are placed', () => {
-    const notYet = GUIDANCE_ENTRIES.filter((entry) => entry.guidance.kind === 'not-yet');
+    // The instance-level entry is human-only with a not-yet record: its routes are its own.
+    const owned = HUMAN_ONLY.map((entry) => entry.guidance.id);
+    const notYet = GUIDANCE_ENTRIES.filter(
+      (entry) => entry.guidance.kind === 'not-yet' && !owned.includes(entry.guidance.id),
+    );
     const covered = notYet.flatMap((entry) => entry.routes);
     for (const route of UNPLACED_WRITES) expect(covered, `${route} has no record`).toContain(route);
     for (const route of covered) {
-      const placed = HUMAN_ONLY_ROUTES.includes(route) || UNPLACED_WRITES.includes(route);
-      expect(placed, `${route} is placed and keeps its record`).toBe(true);
+      expect(UNPLACED_WRITES, `${route} is placed and keeps its record`).toContain(route);
     }
     expect(new Set(covered).size, 'a route on two records').toBe(covered.length);
+    // A record without a route stands for settings the one settings tool does not
+    // carry; it is stale once another tool serves that route.
+    const settingsTools = TOOLS.filter(
+      (tool) => tool.routeKey === 'PATCH /admin/tenants/:tenant/settings',
+    );
     for (const entry of notYet.filter((held) => held.routes.length === 0)) {
       expect(entry.guidance.id, 'a record without a route').toMatch(/^settings\./u);
+      expect(settingsTools, `${entry.guidance.id} is stale`).toHaveLength(1);
     }
   });
 
@@ -393,7 +402,11 @@ describe('the console steps behind every write the assistant will not make', () 
 
   it('names, in the steps, only controls the record lists', () => {
     for (const record of RECORDS) {
-      const named = [...record.steps.join('\n').matchAll(BOLD)].map((match) => match[1] ?? '');
+      const steps = [
+        ...record.steps,
+        ...(record.variants ?? []).flatMap((variant) => variant.steps),
+      ];
+      const named = [...steps.join('\n').matchAll(BOLD)].map((match) => match[1] ?? '');
       for (const name of named) expect(record.controls, `${record.id}: ${name}`).toContain(name);
     }
   });

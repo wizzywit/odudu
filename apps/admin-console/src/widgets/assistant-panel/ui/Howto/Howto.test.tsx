@@ -34,7 +34,7 @@ function draw(cards: HowtoCard[]) {
 
 it('draws the steps as a numbered list, each control named as the console shows it', () => {
   draw([CARD]);
-  const list = screen.getByRole('list', { name: 'Steps in the console' });
+  const list = screen.getByRole('list', { name: 'Sessions' });
   expect(list.tagName).toBe('OL');
   const items = within(list).getAllByRole('listitem');
   expect(items).toHaveLength(3);
@@ -75,4 +75,11 @@ it('has no accessibility violations in either theme', async () => {
       <Howto cards={[CARD, { ...CARD, id: 'b', href: null }]} words={PANEL_WORDING} />
     )),
   ).toEqual({ light: [], dark: [] });
+});
+
+it('draws a card without steps or a button for a person who lacks the capability', () => {
+  draw([{ ...CARD, heading: 'Not available to you', steps: [], href: null, openLabel: '' }]);
+  expect(screen.queryByRole('list')).toBeNull();
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.getByText('Not available to you')).toBeInTheDocument();
 });

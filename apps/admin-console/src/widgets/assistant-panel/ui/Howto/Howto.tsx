@@ -11,21 +11,23 @@ function Card({ card, words }: { card: HowtoCard; words: PanelWords }) {
       <h4 id={headingId} className={styles.heading}>
         {card.heading}
       </h4>
-      <ol className={styles.steps} aria-label={words.howtoLabel}>
-        {card.steps.map((segments, step) => (
-          <li key={`${card.id}:${String(step)}`} className={styles.step}>
-            {segments.map((segment, index) =>
-              segment.control ? (
-                <strong key={`${String(index)}:control`} className={styles.control}>
-                  {segment.text}
-                </strong>
-              ) : (
-                <span key={`${String(index)}:text`}>{segment.text}</span>
-              ),
-            )}
-          </li>
-        ))}
-      </ol>
+      {card.steps.length === 0 ? null : (
+        <ol className={styles.steps} aria-labelledby={headingId}>
+          {card.steps.map((segments, step) => (
+            <li key={`${card.id}:${String(step)}`} className={styles.step}>
+              {segments.map((segment, index) =>
+                segment.control ? (
+                  <strong key={`${String(index)}:control`} className={styles.control}>
+                    {segment.text}
+                  </strong>
+                ) : (
+                  <span key={`${String(index)}:text`}>{segment.text}</span>
+                ),
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
       <p className={styles.note}>{card.note}</p>
       {card.prepared === null ? null : <p className={styles.note}>{card.prepared}</p>}
       <p className={styles.reason}>

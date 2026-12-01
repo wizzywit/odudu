@@ -138,6 +138,12 @@ function metered(deps: RunTurnDeps): LanguageModel {
   });
 }
 
+// One answer per turn: what the person holds does not change within it.
+function once<T>(read: () => Promise<T>): () => Promise<T> {
+  let held: Promise<T> | undefined;
+  return () => (held ??= read());
+}
+
 interface Progress {
   steps: number;
   lastFinish: string | undefined;
@@ -239,18 +245,14 @@ export async function startTurn(deps: RunTurnDeps, input: TurnInput): Promise<St
         ? undefined
         : (name, input, context) => approvals.write(name, input, context, read),
     ),
-    ...(deps.profile.tools === 'all'
-      ? {
-          [HOWTO_TOOL]: howtoSdkTool(
-            async (): Promise<HowtoContext> => ({
-              holds: await deps.capabilities?.(),
-              mode,
-              crossTenant: deps.crossTenant === true,
-            }),
-            masking(deps),
-          ),
-        }
-      : {}),
+    [HOWTO_TOOL]: howtoSdkTool(
+      once(async (): Promise<HowtoContext> => ({
+        holds: await deps.capabilities?.(),
+        mode,
+        crossTenant: deps.crossTenant === true,
+      })),
+      masking(deps),
+    ),
   };
   deps.trace?.onDecision(
     'narrowing',
