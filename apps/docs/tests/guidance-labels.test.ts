@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFINED } from '../../apps/docs/tests/support/console-labels.js';
-import { evidenceProblems } from '../../apps/docs/tests/support/label-evidence.js';
-import { GUIDANCE } from '../../packages/mcp/src/service/guidance.js';
-import { REPO_ROOT } from './markdown.js';
+import { GUIDANCE_RECORDS as GUIDANCE } from '@odudu/server/src/guidance-records.ts';
+import { DEFINED } from '#docs/tests/support/console-labels.ts';
+import { DOCS_ROOT } from '#docs/tests/support/dist.ts';
+import { evidenceProblems } from '#docs/tests/support/label-evidence.ts';
 
 // The console steps the assistant hands a person name controls and pages of the
 // console. A control is a name the docs' label evidence maps to the source that
 // renders it, and a page is a route of the console's router, so a label or a
 // route the console drops fails here and not in front of a person.
+const REPO_ROOT = path.resolve(DOCS_ROOT, '../..');
 const read = (file: string): string => readFileSync(path.join(REPO_ROOT, file), 'utf8');
 
 // The routes the router declares, as the paths a record may start from. The

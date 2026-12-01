@@ -8,7 +8,8 @@
     "#/*": "./src/*.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./guidance-records": "./src/service/guidance-records.ts"
   },
   "main": "./src/index.ts",
   "scripts": {
