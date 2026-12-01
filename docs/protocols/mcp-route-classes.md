@@ -91,6 +91,12 @@ ancestors, a group's descendants for a removal, a subject who holds one, a clien
 administrator whose conversation it is, is one of the built-in clients, or is the session the run depends on. A tool
 of tier C is never `auto` and has no "allow for this conversation" control.
 
+Each `human-only` entry and each write still on `UNPLACED_WRITES` has a guidance record: the console area, the
+controls in order, three to seven steps, the capability needed, what the assistant can prepare and why it does not
+make the change itself (`packages/mcp/src/service/guidance-human-only.ts` and `guidance-not-yet.ts`). The read-only
+tool `console_howto` answers by id, route or topic, and the console draws the answer. A route that gains a tool loses
+its record in the same change.
+
 **Replacing writes.** A write that replaces state a card showed is read again when its approval is spent, and a
 difference closes the approval as not run (audit detail `state_moved`), because the card's `before` was read at
 proposal and a replacing route does not carry that state with the call. Which routes lack a mandatory `If-Match`,
