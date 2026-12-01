@@ -1,5 +1,6 @@
 import { activityLine, durationText } from '#/widgets/assistant-panel/services/activity-lines';
 import { outcomeOfStep } from '#/widgets/assistant-panel/services/approval';
+import { HOWTO_TOOL, howtoCards, readHowto } from '#/widgets/assistant-panel/services/howto';
 import { splitBlocks } from '#/widgets/assistant-panel/services/blocks';
 import { durationOf, NO_TIMES, type StepTimes } from '#/widgets/assistant-panel/services/stepTimes';
 import { PANEL_WORDING } from '#/widgets/assistant-panel/services/wording';
@@ -35,6 +36,8 @@ function readTool(part: { type: string }): PanelPart | null {
   if (!('state' in part) || typeof part.state !== 'string') return null;
   const state = STATES[part.state];
   if (state === undefined) return null;
+  const steps =
+    name === HOWTO_TOOL && state === 'done' && 'output' in part ? readHowto(part.output) : null;
   return {
     kind: 'tool',
     id: part.toolCallId,
@@ -42,6 +45,7 @@ function readTool(part: { type: string }): PanelPart | null {
     state,
     input: 'input' in part ? part.input : undefined,
     error: 'errorText' in part && typeof part.errorText === 'string' ? part.errorText : null,
+    ...(steps === null ? {} : { howto: steps }),
   };
 }
 
@@ -126,6 +130,7 @@ export function drawMessage(
   role: 'user' | 'assistant',
   parts: readonly PanelPart[],
   times: StepTimes = NO_TIMES,
+  pagesIn = '',
 ): PanelMessage {
   const blocks: MessageBlock[] = groupParts(parts).map((group) =>
     group.kind === 'text'
@@ -144,6 +149,7 @@ export function drawMessage(
               duration: ms === null ? null : durationText(ms),
               raw: rawCall(step.name, step.input, step.error),
               outcome: outcomeOfStep(step.name, step.state),
+              howto: howtoCards(step.howto ?? [], pagesIn),
             };
           }),
         },

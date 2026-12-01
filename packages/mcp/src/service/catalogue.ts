@@ -1,3 +1,4 @@
+import type { Guidance } from '@odudu/contracts/admin';
 import { brandingTools } from '#/service/tools/branding';
 import { clientBrandingTools } from '#/service/tools/client-branding';
 import { auditTools } from '#/service/tools/audit';
@@ -27,6 +28,7 @@ import { themeWriteTools } from '#/service/tools/theme-write';
 import { ownTenantTool } from '#/service/tools/tenant';
 import { instanceTenantTools } from '#/service/tools/tenants';
 import { whoamiTools } from '#/service/tools/whoami';
+import { HUMAN_ONLY_GUIDANCE } from '#/service/guidance-human-only';
 import { type RegisteredTool } from '#/service/tool';
 
 // Sorted by name so `tools/list` answers in one order whatever the files do.
@@ -68,7 +70,7 @@ function route(method: string, suffix: string): string {
   return `${method} ${TENANT}${suffix}`;
 }
 
-const R = route;
+export const R = route;
 
 // `kind` is the route's class in `docs/protocols/mcp-route-classes.md`, and says
 // why it is withheld. `denied` and `sensitive` reads are also refused by the
@@ -388,6 +390,7 @@ export interface HumanOnlyEntry {
   readonly group: HumanOnlyGroup;
   readonly note: string;
   readonly decision: string;
+  readonly guidance: Guidance;
 }
 
 function humanOnly(group: HumanOnlyGroup, routes: readonly string[], note: string): HumanOnlyEntry {
@@ -398,6 +401,7 @@ function humanOnly(group: HumanOnlyGroup, routes: readonly string[], note: strin
     group,
     note,
     decision: HUMAN_ONLY_DECISION,
+    guidance: HUMAN_ONLY_GUIDANCE[group],
   };
 }
 

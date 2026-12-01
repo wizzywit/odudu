@@ -1,6 +1,7 @@
 import { TOOLS, type ToolResult } from '@odudu/mcp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WRITE_PLANS } from '#/service/approval-card';
+import { humanOnlyDenial } from '#/service/human-only';
 import { FAILED_DENIAL, HUMAN_ONLY_DENIAL } from '#/service/proposal-rules';
 import type { TargetFacts } from '#/service/tier';
 import { toolApprovalFor, type PolicyDeps, type TurnApprovals } from '#/usecase/tool-approval';
@@ -86,7 +87,10 @@ describe('the tier of a proposed change', () => {
   it('is human-only, and opens nothing, when the target reaches an administrator capability', async () => {
     raiseToC();
     const { open, status } = deps(() => Promise.resolve({ ...NONE, adminReach: ['view-audit'] }));
-    expect(await status()).toEqual({ type: 'denied', reason: HUMAN_ONLY_DENIAL });
+    expect(await status()).toEqual({
+      type: 'denied',
+      reason: humanOnlyDenial('admin-capability-reach', HUMAN_ONLY_DENIAL),
+    });
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -95,7 +99,10 @@ describe('the tier of a proposed change', () => {
     plan.grants = () => [{ kind: 'role', id: 'r-admin' }];
     const facts = vi.fn(() => Promise.resolve({ ...NONE, adminReach: ['manage-users'] }));
     const { open, status } = deps(facts);
-    expect(await status()).toEqual({ type: 'denied', reason: HUMAN_ONLY_DENIAL });
+    expect(await status()).toEqual({
+      type: 'denied',
+      reason: humanOnlyDenial('admin-capability-reach', HUMAN_ONLY_DENIAL),
+    });
     expect(facts).toHaveBeenCalledWith(
       expect.objectContaining({ granted: [{ kind: 'role', id: 'r-admin' }] }),
     );

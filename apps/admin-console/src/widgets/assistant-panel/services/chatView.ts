@@ -27,6 +27,8 @@ export interface ChatViewInput {
   actingIn: string | null;
   // How long the steps took, as this panel watched them.
   times?: StepTimes;
+  // The tenant whose pages the console steps open, when the conversation has one.
+  pagesIn?: string;
 }
 
 export interface ChatView {
@@ -41,20 +43,24 @@ export interface ChatView {
 // The messages the log draws. An answer that has no part to draw yet (the
 // stream has begun and nothing has been written) is not drawn: the status line
 // says it is coming.
-function drawn(messages: ChatViewInput['messages'], times: StepTimes): PanelMessage[] {
+function drawn(
+  messages: ChatViewInput['messages'],
+  times: StepTimes,
+  pagesIn: string,
+): PanelMessage[] {
   return messages.flatMap((message) => {
     if (message.role !== 'user' && message.role !== 'assistant') return [];
     const parts = readParts(message.parts);
     return message.role === 'assistant' && parts.length === 0
       ? []
-      : [drawMessage(message.id, message.role, parts, times)];
+      : [drawMessage(message.id, message.role, parts, times, pagesIn)];
   });
 }
 
 // What the panel draws, worked out in one place from what the chat client,
 // the stream's closing parts and the stored conversation say.
 export function chatView(input: ChatViewInput): ChatView {
-  const messages = drawn(input.messages, input.times ?? NO_TIMES);
+  const messages = drawn(input.messages, input.times ?? NO_TIMES, input.pagesIn ?? '');
   const failure = input.error === undefined ? null : failureOf(input.error, input.actingIn);
   const state = panelState({
     history: input.history,

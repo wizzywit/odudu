@@ -239,6 +239,7 @@ export function useAssistantChat(
     meter,
     expectsEnd: live.expectsEnd,
     actingIn: env.actingIn,
+    pagesIn: env.actingIn ?? tenant,
   });
 
   const stop = (): void => {

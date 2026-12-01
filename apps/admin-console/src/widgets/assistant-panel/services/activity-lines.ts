@@ -24,6 +24,7 @@ interface Phrase {
 // with no entry here is worded from its name (`list_`, `get_`, `count_`), and a
 // name that follows no pattern is worded generically.
 const PHRASES: Readonly<Record<string, Phrase>> = {
+  console_howto: { doing: 'Looking up the console steps', done: 'Found the console steps' },
   whoami: { doing: 'Checking who you are', done: 'Checked who you are' },
   get_subject_lockout: { doing: 'Checking lockout state', done: 'Checked lockout state' },
   get_subject_required_actions: {

@@ -13,6 +13,7 @@ function step(id: string, state: StepState): StepLine {
     duration: null,
     raw: '{}',
     outcome: null,
+    howto: [],
   };
 }
 

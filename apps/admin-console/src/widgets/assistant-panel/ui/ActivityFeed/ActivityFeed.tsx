@@ -5,6 +5,7 @@ import type { StepLine } from '#/widgets/assistant-panel/types/chat';
 import type { PanelWords } from '#/widgets/assistant-panel/types/words';
 import { useFeed } from '#/widgets/assistant-panel/use-cases/useFeed';
 import { ApprovalItem } from '#/widgets/assistant-panel/ui/ApprovalItem';
+import { Howto } from '#/widgets/assistant-panel/ui/Howto';
 import styles from '#/widgets/assistant-panel/ui/ActivityFeed/ActivityFeed.module.css';
 
 function Step({
@@ -48,6 +49,7 @@ function Step({
           {step.raw}
         </pre>
       ) : null}
+      {step.howto.length === 0 ? null : <Howto cards={step.howto} words={words} />}
       {entry === undefined ? null : (
         <ApprovalItem
           entry={entry}

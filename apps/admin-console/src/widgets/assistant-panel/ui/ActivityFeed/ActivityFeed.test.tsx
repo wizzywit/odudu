@@ -2,13 +2,14 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { axeInBothThemes } from '#/testing/axeInBothThemes';
+import { readHowto } from '#/widgets/assistant-panel/services/howto';
 import { drawMessage } from '#/widgets/assistant-panel/services/parts';
 import { PANEL_WORDING } from '#/widgets/assistant-panel/services/wording';
 import type { PanelPart, StepLine } from '#/widgets/assistant-panel/types/chat';
 import { ActivityFeed } from '#/widgets/assistant-panel/ui/ActivityFeed';
 
-function stepsOf(parts: PanelPart[], times = {}): StepLine[] {
-  const block = drawMessage('m', 'assistant', parts, times).blocks[0];
+function stepsOf(parts: PanelPart[], times = {}, pagesIn = ''): StepLine[] {
+  const block = drawMessage('m', 'assistant', parts, times, pagesIn).blocks[0];
   return block?.kind === 'steps' ? block.steps : [];
 }
 
@@ -93,4 +94,53 @@ it('says what became of a finished write when no card is held for it', () => {
 it('passes axe in both themes, open and put away', async () => {
   expect(await axeInBothThemes(() => feed(FINISHED, true))).toEqual({ light: [], dark: [] });
   expect(await axeInBothThemes(() => feed(FINISHED, false))).toEqual({ light: [], dark: [] });
+});
+
+const HOWTO_OUTPUT =
+  '<tool-data>' +
+  JSON.stringify({
+    data: {
+      items: [
+        {
+          id: 'sessions.end-all',
+          kind: 'human-only',
+          area: 'Sessions',
+          path: '/sessions',
+          controls: ['Sessions', 'End every session'],
+          steps: ['Open **Sessions**.', 'Choose **End every session**.', 'Confirm.'],
+          needs: 'manage-sessions',
+          prepare: { kind: 'link' },
+          reason: 'It would end the conversation.',
+          topics: ['end every session'],
+        },
+      ],
+    },
+  }) +
+  '</tool-data>';
+
+it('keeps the console steps a finished answer gave in view, drawn from the result and with the page button', () => {
+  const steps = stepsOf(
+    [
+      tool('a', 'list_roles', 'done'),
+      {
+        kind: 'tool',
+        id: 'h',
+        name: 'console_howto',
+        state: 'done',
+        input: { topic: 'end every session' },
+        error: null,
+        howto: readHowto(HOWTO_OUTPUT) ?? [],
+      },
+    ],
+    {},
+    'demo',
+  );
+  render(feed(steps, false));
+  expect(screen.queryByText('Listed roles')).toBeNull();
+  const list = screen.getByRole('list', { name: 'Steps in the console' });
+  expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+  expect(screen.getByRole('link', { name: 'Open Sessions' })).toHaveAttribute(
+    'href',
+    '/console/demo/sessions',
+  );
 });
