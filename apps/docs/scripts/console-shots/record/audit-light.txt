@@ -66,6 +66,7 @@ Back to system
 demo
 Audit trail
 Every change made in this tenant, and every one refused, with who made it and from where.
+Explain with the assistant
 Export these events
 Event type
 Any event type

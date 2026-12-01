@@ -638,6 +638,10 @@ export const DEFINED: Readonly<Record<string, Defined>> = {
     'assistant-actions/services/tasks.ts',
     "button: 'Review with the assistant'",
   ),
+  'Explain with the assistant': feature(
+    'assistant-actions/services/tasks.ts',
+    "button: 'Explain with the assistant'",
+  ),
   'Ask the assistant': entity('assistant/services/wording.ts', "openButton: 'Ask the assistant'"),
   Close: widget('assistant-panel/services/wording.ts', "closeButton: 'Close'"),
   'Got it': widget('assistant-panel/services/wording.ts', "firstRunDismiss: 'Got it'"),

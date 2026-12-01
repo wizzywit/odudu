@@ -2,7 +2,7 @@
 // button. The ids are the server's profile ids.
 export const FREE_CHAT_PROFILE = 'free-chat';
 
-export type TaskId = 'why-cant-sign-in' | 'review-client';
+export type TaskId = 'why-cant-sign-in' | 'review-client' | 'explain-event';
 
 export interface AssistantTask {
   id: TaskId;
@@ -27,6 +27,12 @@ export const ASSISTANT_TASKS: Readonly<Record<TaskId, AssistantTask>> = {
     title: 'Review this client',
     button: 'Review with the assistant',
     starter: 'Review how this client is set up.',
+  },
+  'explain-event': {
+    id: 'explain-event',
+    title: 'Explain this event',
+    button: 'Explain with the assistant',
+    starter: 'Explain the latest event in the trail: who acted, what they did and how it ended.',
   },
 };
 

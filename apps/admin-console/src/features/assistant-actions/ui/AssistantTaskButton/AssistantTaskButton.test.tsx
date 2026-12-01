@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { auditRoutes } from '#/testing/auditFixtures';
 import { axeInBothThemes } from '#/testing/axeInBothThemes';
 import { BILLING, clientRoutes } from '#/testing/clientsFixtures';
 import { json } from '#/testing/fakeTransport';
@@ -101,6 +102,20 @@ it('offers a client a review, and a message sent from it starts a review convers
   );
 });
 
+it('offers the audit trail an explanation of its latest event, and opens the panel with the question ready', async () => {
+  vi.stubGlobal('innerWidth', 1400);
+  const user = userEvent.setup();
+  renderConsoleAt('/console/acme/audit', auditRoutes(EVERY_TENANT_CAPABILITY, OFFERED));
+  await user.click(await screen.findByRole('button', { name: 'Explain with the assistant' }));
+  const panel = await screen.findByRole('complementary', { name: 'Assistant panel' });
+  await waitFor(() => {
+    expect(within(panel).getByRole('textbox', FIELD)).toHaveValue(
+      'Explain the latest event in the trail: who acted, what they did and how it ended.',
+    );
+  });
+  expect(within(panel).getByText('Explain this event', { selector: 'span' })).toBeVisible();
+});
+
 it('draws no button, and asks nothing of the assistant, where the deployment has none', async () => {
   const view = renderConsoleAt(`/console/acme/clients/${BILLING.id}`, clientRoutes());
   await screen.findByRole('heading', { level: 1, name: 'Billing' });
@@ -135,6 +150,14 @@ it('passes axe in both themes on a record that has the button', async () => {
         clientRoutes(EVERY_TENANT_CAPABILITY, OFFERED),
       ).element,
     () => screen.findByRole('button', { name: 'Review with the assistant' }),
+  );
+  expect(found).toEqual({ light: [], dark: [] });
+});
+
+it('passes axe in both themes on the audit trail that has the button', async () => {
+  const found = await axeInBothThemes(
+    () => consoleAt('/console/acme/audit', auditRoutes(EVERY_TENANT_CAPABILITY, OFFERED)).element,
+    () => screen.findByRole('button', { name: 'Explain with the assistant' }),
   );
   expect(found).toEqual({ light: [], dark: [] });
 });

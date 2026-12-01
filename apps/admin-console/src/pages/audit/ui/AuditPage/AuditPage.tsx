@@ -5,6 +5,7 @@ import {
   type AuditPageState,
 } from '#/pages/audit/use-cases/useAuditPage';
 import { AuditFilters } from '#/pages/audit/ui/AuditFilters';
+import { AssistantTaskButton } from '#/features/assistant-actions';
 import { auditColumns, AuditTable, CORRELATION_NOTE } from '#/entities/audit-event';
 import { Button } from '#/shared/ui/Button';
 import { EmptyState } from '#/shared/ui/EmptyState';
@@ -104,11 +105,14 @@ function Trail({ tenant }: { tenant: string }) {
           ? {}
           : {
               actions: (
-                <Button isDisabled={page.exporting.busy} onPress={page.exporting.start}>
-                  {page.exporting.busy
-                    ? page.words.header.exportingLabel
-                    : page.words.header.exportLabel}
-                </Button>
+                <>
+                  <AssistantTaskButton tenant={tenant} task="explain-event" />
+                  <Button isDisabled={page.exporting.busy} onPress={page.exporting.start}>
+                    {page.exporting.busy
+                      ? page.words.header.exportingLabel
+                      : page.words.header.exportLabel}
+                  </Button>
+                </>
               ),
             })}
       />

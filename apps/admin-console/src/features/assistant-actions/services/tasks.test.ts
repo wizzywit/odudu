@@ -8,6 +8,7 @@ import {
 
 it('names a task for its profile, and none for free chat or a profile it does not know', () => {
   expect(taskTitleOf('review-client')).toBe('Review this client');
+  expect(taskTitleOf('explain-event')).toBe('Explain this event');
   expect(taskTitleOf('why-cant-sign-in')).toBe('Why can’t this person sign in?');
   expect(taskTitleOf(FREE_CHAT_PROFILE)).toBeNull();
   expect(taskTitleOf('nonesuch')).toBeNull();
