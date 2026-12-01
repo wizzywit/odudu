@@ -24,6 +24,7 @@ import {
 } from '#/admin/agents';
 import {
   assistantApprovalCardSchema,
+  assistantSetDiffSchema,
   assistantApprovalListSchema,
   assistantApprovalTargetSchema,
   assistantConversationSchema,
@@ -1409,6 +1410,11 @@ describeFields(assistantApprovalCardSchema, {
     'What the call would set, as text per field, each shown whole, taken from the stored call; null for a removal.',
   expires_at:
     'When the approval ends, by the server’s clock. A decision after it is refused; a card never extends it.',
+});
+describeFields(assistantSetDiffSchema, {
+  kind: 'Always `set`: the change replaces a list.',
+  added: 'The names the change adds, each shown whole.',
+  removed: 'The names the change removes, each shown whole.',
 });
 describeFields(assistantApprovalTargetSchema, {
   type: 'The kind of object: `client`, `scope`, `role`, `group`, `message`, `tenant settings` or a theme draft.',
