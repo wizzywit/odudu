@@ -1,5 +1,6 @@
 import { EVERY_AREA } from '#/entities/area';
 import { tenantPage } from '#/shared/lib/services/address';
+import { isRecord, parseJson } from '#/shared/lib/services/json';
 import {
   howtoFields,
   howtoMissing,
@@ -22,10 +23,6 @@ const FENCE_CLOSE = '</tool-data>';
 export const HOWTO_TOOL = 'console_howto';
 
 const VARIANTS: readonly string[] = ['own-capability', 'act-off', 'cross-tenant'];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function stringsOf(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
@@ -95,12 +92,7 @@ export function readHowto(output: unknown): HowtoRecord[] | null {
   if (typeof output !== 'string') return null;
   if (!output.startsWith(FENCE_OPEN) || !output.endsWith(FENCE_CLOSE)) return null;
   const inner = output.slice(FENCE_OPEN.length, output.length - FENCE_CLOSE.length);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(inner);
-  } catch {
-    return null;
-  }
+  const parsed = parseJson(inner);
   const items = isRecord(parsed) && isRecord(parsed.data) ? parsed.data.items : null;
   if (!Array.isArray(items)) return null;
   const records = items.map(recordOf);

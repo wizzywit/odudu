@@ -1,6 +1,5 @@
 import { HOWTO_ITEMS_MAX } from '@odudu/contracts/admin';
 import { describe, expect, it } from 'vitest';
-import { R } from '#/service/catalogue';
 import {
   GUIDANCE,
   guidanceExists,
@@ -9,6 +8,7 @@ import {
   variantOf,
   type Guidance,
 } from '#/service/guidance';
+import { route as R } from '#/service/route-key';
 
 const ids = (records: readonly Guidance[]): string[] => records.map((record) => record.id);
 

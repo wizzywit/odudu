@@ -1,17 +1,16 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GUIDANCE } from '@odudu/mcp';
-import { DEFINED } from '#docs/tests/support/console-labels.ts';
-import { DOCS_ROOT } from '#docs/tests/support/dist.ts';
-import { evidenceProblems } from '#docs/tests/support/label-evidence.ts';
+import { DEFINED } from '../../apps/docs/tests/support/console-labels.js';
+import { evidenceProblems } from '../../apps/docs/tests/support/label-evidence.js';
+import { GUIDANCE } from '../../packages/mcp/src/service/guidance.js';
+import { REPO_ROOT } from './markdown.js';
 
 // The console steps the assistant hands a person name controls and pages of the
 // console. A control is a name the docs' label evidence maps to the source that
 // renders it, and a page is a route of the console's router, so a label or a
 // route the console drops fails here and not in front of a person.
-const REPO = path.resolve(DOCS_ROOT, '../..');
-const read = (file: string): string => readFileSync(path.join(REPO, file), 'utf8');
+const read = (file: string): string => readFileSync(path.join(REPO_ROOT, file), 'utf8');
 
 // The routes the router declares, as the paths a record may start from. The
 // tenant segment is the parent of them all, so a path is read under it.

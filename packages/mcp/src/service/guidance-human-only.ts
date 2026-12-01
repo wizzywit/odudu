@@ -1,10 +1,9 @@
 import type { Guidance } from '@odudu/contracts/admin';
-import type { HumanOnlyGroup } from '#/service/catalogue';
 
 // The console steps for each write the assistant never makes, keyed by the
 // group of ADR 0061's table. Every control is a name the docs' label evidence
 // maps to the console source, and every path is a route of the console.
-export const HUMAN_ONLY_GUIDANCE: Readonly<Record<HumanOnlyGroup, Guidance>> = {
+export const HUMAN_ONLY_GUIDANCE = {
   'secret-returned': {
     id: 'secrets.shown-once',
     kind: 'human-only',
@@ -289,4 +288,4 @@ export const HUMAN_ONLY_GUIDANCE: Readonly<Record<HumanOnlyGroup, Guidance>> = {
       'set email verified',
     ],
   },
-};
+} as const satisfies Record<string, Guidance>;

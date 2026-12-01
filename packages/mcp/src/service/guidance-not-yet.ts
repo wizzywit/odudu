@@ -1,5 +1,5 @@
 import type { Guidance } from '@odudu/contracts/admin';
-import { R } from '#/service/catalogue';
+import { route as R } from '#/service/route-key';
 
 // A write the assistant does not make yet, with the console steps for it. The
 // record is deleted in the change that gives its routes a tool. A record with

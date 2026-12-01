@@ -239,14 +239,18 @@ export async function startTurn(deps: RunTurnDeps, input: TurnInput): Promise<St
         ? undefined
         : (name, input, context) => approvals.write(name, input, context, read),
     ),
-    [HOWTO_TOOL]: howtoSdkTool(
-      async (): Promise<HowtoContext> => ({
-        holds: await deps.capabilities?.(),
-        mode,
-        crossTenant: deps.crossTenant === true,
-      }),
-      masking(deps),
-    ),
+    ...(deps.profile.tools === 'all'
+      ? {
+          [HOWTO_TOOL]: howtoSdkTool(
+            async (): Promise<HowtoContext> => ({
+              holds: await deps.capabilities?.(),
+              mode,
+              crossTenant: deps.crossTenant === true,
+            }),
+            masking(deps),
+          ),
+        }
+      : {}),
   };
   deps.trace?.onDecision(
     'narrowing',

@@ -29,6 +29,7 @@ import { ownTenantTool } from '#/service/tools/tenant';
 import { instanceTenantTools } from '#/service/tools/tenants';
 import { whoamiTools } from '#/service/tools/whoami';
 import { HUMAN_ONLY_GUIDANCE } from '#/service/guidance-human-only';
+import { route } from '#/service/route-key';
 import { type RegisteredTool } from '#/service/tool';
 
 // Sorted by name so `tools/list` answers in one order whatever the files do.
@@ -64,13 +65,7 @@ export const TOOLS: readonly RegisteredTool[] = [
   ownTenantTool,
 ].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
-const TENANT = '/admin/tenants/:tenant';
-
-function route(method: string, suffix: string): string {
-  return `${method} ${TENANT}${suffix}`;
-}
-
-export const R = route;
+const R = route;
 
 // `kind` is the route's class in `docs/protocols/mcp-route-classes.md`, and says
 // why it is withheld. `denied` and `sensitive` reads are also refused by the

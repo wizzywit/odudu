@@ -24,7 +24,6 @@ interface Phrase {
 // with no entry here is worded from its name (`list_`, `get_`, `count_`), and a
 // name that follows no pattern is worded generically.
 const PHRASES: Readonly<Record<string, Phrase>> = {
-  console_howto: { doing: 'Looking up the console steps', done: 'Found the console steps' },
   whoami: { doing: 'Checking who you are', done: 'Checked who you are' },
   get_subject_lockout: { doing: 'Checking lockout state', done: 'Checked lockout state' },
   get_subject_required_actions: {
@@ -69,6 +68,11 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   },
 };
 
+// The tools the assistant runs itself, which the MCP catalogue does not hold.
+const LOCAL_PHRASES: Readonly<Record<string, Phrase>> = {
+  console_howto: { doing: 'Looking up the console steps', done: 'Found the console steps' },
+};
+
 const VERBS: Readonly<Record<string, Phrase>> = {
   list: { doing: 'Listing', done: 'Listed' },
   get: { doing: 'Reading', done: 'Read' },
@@ -94,7 +98,7 @@ export function phrasedTools(): string[] {
 }
 
 function phraseOf(name: string): Phrase {
-  const known = PHRASES[name];
+  const known = PHRASES[name] ?? LOCAL_PHRASES[name];
   if (known !== undefined) return known;
   const [verb = '', ...rest] = name.split('_');
   const noun = rest.join(' ');

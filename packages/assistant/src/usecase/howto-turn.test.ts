@@ -114,12 +114,12 @@ describe('console_howto in a turn', () => {
     expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain('groups.change');
   });
 
-  it('offers it to a task that only reads, which has the reads and nothing else', async () => {
+  it('is not offered to a task, which has the reads it names and nothing else', async () => {
     const { deps } = setup('ask', false);
     const { started } = await run({
       ...deps,
       profile: { ...FREE_CHAT, maxSteps: 5, tools: ['get_subject'] },
     });
-    expect(Object.keys(started.tools)).toContain(HOWTO_TOOL);
+    expect(Object.keys(started.tools)).not.toContain(HOWTO_TOOL);
   });
 });

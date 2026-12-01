@@ -287,9 +287,6 @@ importers:
       '@odudu/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
-      '@odudu/mcp':
-        specifier: workspace:*
-        version: link:../../packages/mcp
       '@odudu/me':
         specifier: workspace:*
         version: link:../../packages/me
