@@ -14,6 +14,7 @@ import { type Telemetry } from 'ai';
 import { convertArrayToReadableStream, MockLanguageModelV3 } from 'ai/test';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { HOWTO_TOOL } from '#/service/human-only';
 import { assistantTools } from '#/service/tool-set';
 import type { TurnSummary } from '#/service/turn-summary';
 import { writeSettings } from '#/usecase/settings';
@@ -364,7 +365,7 @@ describe('what the agent can reach', () => {
 
     const offered = seen[0]?.tools ?? [];
     expect(offered.length).toBeGreaterThan(0);
-    expect(offered).toEqual(assistantTools(TOOLS).map((entry) => entry.name));
+    expect(offered).toEqual([...assistantTools(TOOLS).map((entry) => entry.name), HOWTO_TOOL]);
     const reaching = /trace|activity|assistant|conversation|turn|budget/iu;
     expect(offered.filter((name) => reaching.test(name))).toEqual([]);
     expect(TOOLS.map((entry) => entry.name).filter((name) => reaching.test(name))).toEqual([]);
