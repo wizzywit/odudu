@@ -19,16 +19,16 @@ wc -c < openapi.json | tr -d ' '
 
 ```
 HTTP/1.1 200 OK
-x-request-id: 01a23272-bffd-71c4-8800-fc21da1058aa
+x-request-id: 01a232d0-2c82-78ec-b4be-f4893a6bb883
 access-control-allow-origin: *
 content-type: application/json; charset=utf-8
-content-length: 498903
-Date: Tue, 01 Dec 2026 16:31:50 GMT
+content-length: 498920
+Date: Tue, 01 Dec 2026 18:13:53 GMT
 Connection: keep-alive
 Keep-Alive: timeout=72
 
 134
-498903
+498920
 ```
 
 487 KB and 134 paths, which is the whole route table. It is the one admin
