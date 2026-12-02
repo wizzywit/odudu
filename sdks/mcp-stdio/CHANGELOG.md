@@ -7,6 +7,10 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Three read tools in the catalogue: `list_registration_tokens`, `list_subject_credentials` and `get_smtp_status`. Each answers less than its admin route does: no registration token, no credential id, and no relay login or password flag. The admin API now admits the three routes to an agent's token; a server older than that refuses them, and each tool then answers an error.
+
 ## [0.1.1] - 2026-11-23
 
 ### Changed

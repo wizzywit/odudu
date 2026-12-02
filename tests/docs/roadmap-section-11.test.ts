@@ -265,7 +265,7 @@ const SHIPPED_CLAIMS: readonly (readonly [
     'a person\'s own delegations through the "me" api',
   ],
   ['P5', '**agents** area', 'an agents area in the console'],
-  ['P5a', '64 tools that read what the admin api reads', 'exposing the admin api as tools'],
+  ['P5a', '67 tools that read what the admin api reads', 'exposing the admin api as tools'],
   [
     'P5a',
     'publishing, restoring, discarding and resetting a theme are not offered',

@@ -136,6 +136,7 @@ function chatOver(model: MockLanguageModelV3, overrides: Partial<ChatDeps> = {})
       return model;
     },
     tools: TOOLS,
+    isSystemTenant: () => true,
     turn: () => ({
       mintToken: vi.fn(() => Promise.resolve({ accessToken: 'token' })),
       callTool: vi.fn(() => Promise.resolve(CLIENTS)),

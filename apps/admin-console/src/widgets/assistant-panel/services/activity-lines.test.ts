@@ -15,6 +15,18 @@ it('words a read from its name and a special tool from the table', () => {
   expect(hasPhrase('get_subject_lockout')).toBe(true);
 });
 
+it('words the two reads whose names would read badly', () => {
+  expect(activityLine({ name: 'get_smtp_status', state: 'running' }).text).toBe(
+    'Checking the mail relay',
+  );
+  expect(activityLine({ name: 'list_subject_credentials', state: 'done' }).text).toBe(
+    'Checked how a subject signs in',
+  );
+  expect(activityLine({ name: 'list_registration_tokens', state: 'running' }).text).toBe(
+    'Listing registration tokens',
+  );
+});
+
 it('words the tool the assistant runs itself, which the catalogue does not hold', () => {
   expect(activityLine({ name: 'console_howto', state: 'running' }).text).toBe(
     'Looking up the console steps',

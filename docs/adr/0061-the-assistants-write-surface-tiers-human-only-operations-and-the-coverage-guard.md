@@ -214,6 +214,8 @@ at scale, a person fetches it with their own token). The free text these two too
 (usernames, client names, `detail`) is registered in the injection coverage as planted, and
 the answer is paged under `MAX_LIMIT`.
 
+**The three masked reads.** `list_registration_tokens`, `list_subject_credentials` and `get_smtp_status` leave out the credential id and the relay login, and that masking is a property of the tools, not a door-level guarantee: an agent that calls the admin API directly sees the raw route output (credential ids, the SMTP username), which holds no secret.
+
 **Rejected.** _Hide the whole trail from the assistant_ (the earlier decision in this ADR):
 the stated rule is about its own rows, the mechanism hid everything, and "explain this event"
 needs the trail. _Filter in the tool layer or the console:_ a bypass through a second route

@@ -1,6 +1,8 @@
 import {
   conversationGrantId,
+  assistantTools,
   createChat,
+  offeredTo,
   toolsFor,
   deriveApprovalSecret,
   deriveDigestKey,
@@ -19,7 +21,12 @@ import { auditRepository } from '@odudu/domain-audit';
 import { effectiveRoles } from '@odudu/domain-authz';
 import { withTenant, withTenantRetrying } from '@odudu/db';
 import { agentInstanceRepository, type AgentInstanceRecord } from '@odudu/domain-agents';
-import { ADMIN_API_AUDIENCE, ADMIN_CLIENT_ID, clientRepository } from '@odudu/domain-tenant';
+import {
+  ADMIN_API_AUDIENCE,
+  ADMIN_CLIENT_ID,
+  clientRepository,
+  isSystemTenantId,
+} from '@odudu/domain-tenant';
 import { newId } from '@odudu/kernel';
 import { TOOLS, type ToolResult, type WriteBudget } from '@odudu/mcp';
 import {
@@ -195,6 +202,18 @@ const RUN_REFUSED_HINT =
   'the agent layer refused the run: if the console client lists delegated_actors it must ' +
   'include odudu-assistant, otherwise a limit on live instances or children was reached';
 
+// A read the model is allowed to call by name: one of the tools it was offered
+// this person, so a tool left out of its set, or the audit reads for someone
+// without `view-audit`, cannot be reached by guessing the name.
+export function readToolOffered(
+  caller: ChatCaller,
+  name: string,
+  held: ReadonlySet<string> | null,
+) {
+  const set = assistantTools(toolsFor(TOOLS, caller, isSystemTenantId(caller.tenantId)));
+  return offeredTo(set, held).find((entry) => entry.name === name);
+}
+
 // The read-only runner of a conversation: its own grant, `mcp:read`, no writes.
 export function toolRunner(
   parts: AssistantChatParts,
@@ -217,9 +236,11 @@ export function toolRunner(
   // Once a call's row could not be written, the turn's later calls are refused
   // before they run, so at most one read goes unrecorded in a turn.
   let unrecorded: ToolResult | undefined;
+  let capabilities: Promise<ReadonlySet<string>> | undefined;
   return async (accessToken: string, name: string, input: unknown) => {
-    const tool = toolsFor(TOOLS, caller).find((entry) => entry.name === name);
-    if (tool?.access !== 'read') throw new Error('not an assistant tool');
+    capabilities ??= ownerCapabilitiesOf(parts, caller);
+    const tool = readToolOffered(caller, name, await capabilities);
+    if (tool === undefined) throw new Error('not an assistant tool');
     if (unrecorded !== undefined) return unrecorded;
     const who = await identityOf();
     const result = await callAsAssistant(
@@ -566,6 +587,7 @@ export function assistantChatFor(parts: AssistantChatParts): Chat {
     approvals: approvalPortsFor(parts),
     targetFacts: (caller) => targetFactsFor(parts.database, caller),
     ownerCapabilities: (caller) => ownerCapabilitiesOf(parts, caller),
+    isSystemTenant: isSystemTenantId,
     approvalSecret: deriveApprovalSecret(parts.kek),
     knownSecrets: parts.knownSecrets ?? [],
     now: parts.now ?? (() => new Date()),

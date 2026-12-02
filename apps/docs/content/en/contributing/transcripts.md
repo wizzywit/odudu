@@ -1511,3 +1511,12 @@ proposes changing its description and says what the tool returned. `ada` and her
 script, each output written as it came back (carriage returns and trailing spaces removed); the two `psql` blocks ran in that container,
 and the second conversation's message and its approval, which the page does not show, were made between the mode switch and the
 decision. The container and the processes were removed afterwards.
+
+The two MCP tool listings were captured again on 2026-12-02 from the working tree of the branch `p5c-r1a` (the commit `d94c12e47` plus
+documentation), when three read tools were added: `list_registration_tokens`, `list_subject_credentials` and `get_smtp_status`. The
+stack was a compose project, `odudu-13b` (port `3000`, Postgres on `5463`, `ODUDU_REAP_ENABLED=false`, throttles at `10000`), built from
+that tree on a database that began empty. One script ran the seeds, the client registration and the sign-in of
+[The MCP endpoint](../reference/transcripts/request-paths/the-mcp-endpoint.md) as `ada`, and then the service account, its key and the
+handshake of [odudu mcp over stdio](../reference/transcripts/request-paths/odudu-mcp-over-stdio.md), in that order. Two blocks are that
+run's: the `listing as ada sees it` block, now 27 names where it was 25, and the stdio listing, now 65 tools where it was 62. The rest of
+each page keeps its earlier capture, and the ids and times in it are that capture's. The stack and its image were removed afterwards.

@@ -25,6 +25,7 @@ const chat = createChat({
   transact: (tenant, fn) => withTenant(app.db, tenant, fn),
   model: () => model,
   tools: TOOLS,
+  isSystemTenant: () => true,
   turn: () => ({
     mintToken: () => Promise.resolve({ accessToken: 'token' }),
     callTool: () => Promise.reject(new Error('no tools in this run')),

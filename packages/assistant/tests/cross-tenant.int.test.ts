@@ -140,6 +140,7 @@ function chatOver(model: MockLanguageModelV3, overrides: Partial<ChatDeps> = {})
     transact: (tenantId, fn) => withTenant(app.db, tenantId, fn),
     model: () => model,
     tools: TOOLS,
+    isSystemTenant: () => true,
     turn: () => ({ mintToken: () => Promise.resolve({ accessToken: 't' }), callTool }),
     recordTurnStart: (start) => {
       started.push(start);
