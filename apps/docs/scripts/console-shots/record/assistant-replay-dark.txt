@@ -98,8 +98,8 @@ Decisions
 Chose the standard model
 reason profile · profile free-chat · model id claude-model-for-screenshots · provider anthropic.messages
 Narrowed the tools
-mode ask · reads 64 · writes 12
+mode ask · reads 67 · writes 12
 A budget refused the next call
-slot standard · level admin_day · tokens 58616 · fixed bytes 95638 · messages bytes 88
+slot standard · level admin_day · tokens 59934 · fixed bytes 98142 · messages bytes 88
 The turn failed: BudgetRefused
 [text not visible to auditors in this tenant]
