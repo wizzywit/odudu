@@ -134,6 +134,7 @@ function chatOver(
     transact: (tenantId, fn) => withTenant(app.db, tenantId, fn),
     model: () => model,
     tools: TOOLS,
+    isSystemTenant: () => true,
     turn: () => ({
       mintToken: () => Promise.resolve({ accessToken: extra.token ?? 'token' }),
       callTool: () => Promise.resolve(tool),

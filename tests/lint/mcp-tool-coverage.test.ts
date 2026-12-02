@@ -2,12 +2,15 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  ASSISTANT_WITHHELD,
   HUMAN_ONLY,
   HUMAN_ONLY_DECISION,
   HUMAN_ONLY_GROUPS,
   HUMAN_ONLY_WHY,
   NOT_TOOL_KINDS,
   NOT_TOOLS,
+  READ_WITHHELD,
+  READ_WITHHELD_WHY,
   TOOLS,
   UNPLACED_WRITES,
 } from '../../packages/mcp/src/service/catalogue.js';
@@ -417,5 +420,80 @@ describe('the console steps behind every write the assistant will not make', () 
     }
     expect(owners.join('\n')).toContain('UNPLACED_WRITES');
     expect(owners.join('\n')).toContain('settings.');
+  });
+});
+
+// What the console assistant does with each read: a tool it is offered, or a
+// withheld read with a closed reason and the document that decided it. The
+// assistant's own record is guarded by a registry, not by the shape of a route.
+const GET_ROUTES = ROUTE_KEYS.filter((route) => route.startsWith('GET '));
+const READ_ROUTES = READ_WITHHELD.flatMap((entry) => entry.routes);
+const OWN_RECORD_ROUTE = /\/:tenant\/(?:agents|agent-approvals|assistant)(?:\/|$)/u;
+
+describe('the console assistant’s reads against the admin routes', () => {
+  it('places every read as a tool or a withheld read, never both', () => {
+    for (const route of GET_ROUTES) {
+      const places = [TOOL_ROUTE_KEYS.includes(route), READ_ROUTES.includes(route)].filter(Boolean);
+      expect(places, route).toHaveLength(1);
+    }
+  });
+
+  it('names no withheld read that is stale, repeated or served by a tool', () => {
+    expect(new Set(READ_ROUTES).size).toBe(READ_ROUTES.length);
+    for (const route of READ_ROUTES) {
+      expect(GET_ROUTES, `${route} no longer exists`).toContain(route);
+      expect(TOOL_ROUTE_KEYS, `${route} now has a tool`).not.toContain(route);
+      expect(NOT_TOOLS, route).toHaveProperty([route]);
+    }
+  });
+
+  it('gives each withheld read the kind the withheld list gives it, a closed reason and a note', () => {
+    for (const entry of READ_WITHHELD) {
+      expect(READ_WITHHELD_WHY, entry.routes[0]).toContain(entry.why);
+      for (const route of entry.routes) expect(NOT_TOOL_KINDS[route], route).toBe(entry.kind);
+      expect(entry.note.length, entry.routes[0]).toBeGreaterThanOrEqual(30);
+      expect(entry.note, entry.routes[0]).not.toMatch(/\bP\d|\bincrement\b|\bphase\b|\n/iu);
+    }
+  });
+
+  it('points every withheld read at a decision that exists', () => {
+    for (const entry of [...READ_WITHHELD, ...Object.values(ASSISTANT_WITHHELD)]) {
+      expect(existsSync(path.join(REPO_ROOT, entry.decision)), entry.decision).toBe(true);
+    }
+  });
+
+  it('takes the closed reasons from the decision’s list of reads', () => {
+    for (const why of READ_WITHHELD_WHY) {
+      expect(ADR.lines.join('\n'), why).toContain(`\`${why}\``);
+    }
+  });
+
+  it('lists in ASSISTANT_WITHHELD every read tool of the agent layer or the assistant’s own record', () => {
+    for (const tool of TOOLS.filter((candidate) => candidate.access === 'read')) {
+      if (OWN_RECORD_ROUTE.test(tool.routeKey)) {
+        expect(ASSISTANT_WITHHELD, tool.name).toHaveProperty([tool.routeKey]);
+      }
+    }
+  });
+
+  it('keeps ASSISTANT_WITHHELD to read tools that exist, with a reason, and no audit route', () => {
+    for (const [route, entry] of Object.entries(ASSISTANT_WITHHELD)) {
+      expect(TOOL_ROUTE_KEYS, `${route} has no tool`).toContain(route);
+      expect(route.startsWith('GET '), route).toBe(true);
+      expect(route, route).not.toMatch(/\/audit(?:\/|$)/u);
+      expect(READ_WITHHELD_WHY, route).toContain(entry.why);
+    }
+  });
+
+  it('serves the three reads of a masked answer by a tool and leaves them off the door’s refused list', () => {
+    const masked = [
+      'GET /admin/tenants/:tenant/registration-tokens',
+      'GET /admin/tenants/:tenant/subjects/:id/credentials',
+      'GET /admin/tenants/:tenant/smtp',
+    ];
+    for (const route of masked) {
+      expect(TOOL_ROUTE_KEYS, route).toContain(route);
+      expect(AGENT_DENIED_READS, route).not.toContain(route);
+    }
   });
 });

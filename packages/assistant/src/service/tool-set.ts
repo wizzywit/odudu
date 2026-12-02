@@ -1,15 +1,17 @@
-import { toolVisible, type RegisteredTool } from '@odudu/mcp';
+import { ASSISTANT_WITHHELD, toolVisible, type RegisteredTool } from '@odudu/mcp';
 import { writeToolNames } from '#/service/approval-card';
 import { crossTenant } from '#/service/conversation-access';
 
-// The assistant never reads its runs or its conversations: they are an
-// auditor's to read, not a model's. The audit trail is offered, minus its own
-// rows, which the admin API leaves out of an assistant's listing and count.
-const OWN_RECORD = /\/:tenant\/(?:agents|assistant)(?:\/|$)/u;
-
-/** The tools a turn may offer: the reads, less those that read the assistant's own record. */
-export function assistantTools(tools: readonly RegisteredTool[]): RegisteredTool[] {
-  return tools.filter((tool) => tool.access === 'read' && !OWN_RECORD.test(tool.routeKey));
+/**
+ * The tools a turn may offer: the reads, less those registered as withheld from
+ * the assistant. The audit trail is offered, minus its own rows, which the admin
+ * API leaves out of an assistant's listing and count.
+ */
+export function assistantTools(
+  tools: readonly RegisteredTool[],
+  withheld: object = ASSISTANT_WITHHELD,
+): RegisteredTool[] {
+  return tools.filter((tool) => tool.access === 'read' && !Object.hasOwn(withheld, tool.routeKey));
 }
 
 /** The twelve changes the assistant may propose, each of which waits for the person. */
@@ -42,14 +44,18 @@ export function offeredTo(
 }
 
 /**
- * The tools a turn is given. In another tenant they are the ones whose route
- * names a tenant: the instance-wide reads (the tenant list and its count) have
- * no tenant in their path, so a conversation bound to one tenant is not offered
- * them, and none of them takes a tenant as an argument.
+ * The tools a turn is given. The instance-wide reads (the tenant list and its
+ * count) have no tenant in their path, and none of them takes a tenant as an
+ * argument, so they are offered only to a conversation of the system tenant that
+ * acts in it: in another tenant, or in a tenant other than the caller's own, they
+ * are left out, as the MCP endpoint leaves them out.
  */
 export function toolsFor(
   tools: readonly RegisteredTool[],
   caller: Parameters<typeof crossTenant>[0],
+  inSystemTenant: boolean,
 ): readonly RegisteredTool[] {
-  return crossTenant(caller) ? tools.filter((tool) => tool.routeKey.includes('/:tenant')) : tools;
+  return crossTenant(caller) || !inSystemTenant
+    ? tools.filter((tool) => tool.routeKey.includes('/:tenant'))
+    : tools;
 }

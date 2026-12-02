@@ -22,6 +22,7 @@ const ETAG = `"${'a'.repeat(64)}"`;
 const RESULT_KEYS = ['data', 'next_cursor', 'truncated', 'etag'];
 const UNPAGED = [
   'list_flows',
+  'list_subject_credentials',
   'list_builtin_scopes',
   'list_theme_versions',
   'list_client_theme_versions',

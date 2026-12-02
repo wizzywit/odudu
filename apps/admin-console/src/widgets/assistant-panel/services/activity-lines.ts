@@ -39,6 +39,11 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     done: 'Listed the roles a subject holds',
   },
   list_audit: { doing: 'Reading the audit trail', done: 'Read the audit trail' },
+  list_subject_credentials: {
+    doing: 'Checking how a subject signs in',
+    done: 'Checked how a subject signs in',
+  },
+  get_smtp_status: { doing: 'Checking the mail relay', done: 'Checked the mail relay' },
   count_audit: { doing: 'Counting audit events', done: 'Counted audit events' },
   get_passkey_impact: { doing: 'Checking passkey impact', done: 'Checked passkey impact' },
   get_scope_impact: {

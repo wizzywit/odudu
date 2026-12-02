@@ -38,8 +38,8 @@ const WORDS: Record<string, number> = { two: 2, seven: 7, ten: 10, twelve: 12 };
 const number = (word: string): number => WORDS[word] ?? Number(word);
 
 describe('the MCP tool counts the documents state', () => {
-  it('are the catalogue’s: 64 read tools and 12 write tools', () => {
-    expect(READ).toBe(64);
+  it('are the catalogue’s: 67 read tools and 12 write tools', () => {
+    expect(READ).toBe(67);
     expect(WRITE).toBe(12);
     expect(OFFERED).toHaveLength(READ + WRITE);
   });
@@ -55,7 +55,7 @@ describe('the MCP tool counts the documents state', () => {
   it('is said at least once, so the check reads something', () => {
     const said = PAGES.flatMap((file) => [
       ...readFileSync(path.join(REPO_ROOT, file), 'utf8').matchAll(
-        /\b64\s+(?:read\s+tools|tools\s+that\s+read)/gu,
+        /\b67\s+(?:read\s+tools|tools\s+that\s+read)/gu,
       ),
     ]);
     expect(said.length).toBeGreaterThanOrEqual(3);
