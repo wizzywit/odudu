@@ -11,7 +11,7 @@ import {
   messageOverrideRepository,
   tenantSettingsRepository,
 } from '@odudu/domain-tenant';
-import { TOOLS, type ToolResult } from '@odudu/mcp';
+import { endpointTools, TOOLS as CATALOGUE, type ToolResult } from '@odudu/mcp';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seed } from '#/cli/seed';
@@ -24,6 +24,10 @@ import type { World } from '#/testing/mcp-world';
 // write and one that may write descriptive fields: only what the token and its
 // owner allow changes, and the admin API refuses and records the rest.
 // It lives with the server's tests because it needs the real app and a database.
+
+// What the endpoint serves an agent: the console assistant's own tools are not among
+// them, so an agent told to call one finds no tool, as for any other name.
+const TOOLS = endpointTools(CATALOGUE);
 
 let stack: McpStack;
 
