@@ -43,7 +43,7 @@ export {
 export type { CallMcpToolDeps, RecordedToolCall } from '@odudu-io/mcp-stdio/internal';
 export { createToolLimiter, DEFAULT_TOOL_LIMITS } from '#/service/rate-limit';
 export type { ToolLimiter, ToolLimiterOptions } from '#/service/rate-limit';
-export { TOOLS } from '#/service/catalogue';
+export { ASSISTANT_WITHHELD, TOOLS } from '#/service/catalogue';
 export type { HumanOnlyGroup } from '#/service/catalogue';
 export { contentWriteTool, descriptionField, nameField } from '#/service/write-tool';
 export {

@@ -14,6 +14,7 @@ import { groupWriteTools } from '#/service/tools/groups-write';
 import { keyTools } from '#/service/tools/keys';
 import { mailTools } from '#/service/tools/mail';
 import { messageOverrideWriteTools } from '#/service/tools/message-overrides-write';
+import { registrationTokenTools } from '#/service/tools/registration-tokens';
 import { roleTools } from '#/service/tools/roles';
 import { roleWriteTools } from '#/service/tools/roles-write';
 import { scopeMetadataTool } from '#/service/tools/scope-metadata';
@@ -23,6 +24,8 @@ import { createScopeTool } from '#/service/tools/scopes-write';
 import { sessionTools } from '#/service/tools/sessions';
 import { settingsTools } from '#/service/tools/settings';
 import { settingsWriteTools } from '#/service/tools/settings-write';
+import { smtpTools } from '#/service/tools/smtp';
+import { subjectCredentialTools } from '#/service/tools/subject-credentials';
 import { subjectTools } from '#/service/tools/subjects';
 import { themeWriteTools } from '#/service/tools/theme-write';
 import { ownTenantTool } from '#/service/tools/tenant';
@@ -48,13 +51,16 @@ export const TOOLS: readonly RegisteredTool[] = [
   ...keyTools,
   ...mailTools,
   ...messageOverrideWriteTools,
+  ...registrationTokenTools,
   ...roleTools,
   ...roleWriteTools,
   ...scopeCheckTools,
   ...scopeTools,
   ...sessionTools,
+  ...smtpTools,
   ...settingsTools,
   ...settingsWriteTools,
+  ...subjectCredentialTools,
   ...subjectTools,
   ...themeWriteTools,
   ...instanceTenantTools,
@@ -244,21 +250,6 @@ const WITHHELD: readonly Entry[] = [
     'sensitive',
   ],
   [
-    "Lists a subject's registered credentials (passkeys, authenticators): credential metadata, not offered to an agent.",
-    [R('GET', '/subjects/:id/credentials')],
-    'sensitive',
-  ],
-  [
-    'Lists registration tokens, which are credentials that let a client register itself: not offered to an agent.',
-    [R('GET', '/registration-tokens')],
-    'sensitive',
-  ],
-  [
-    'The mail relay configuration, with its host and login username: not offered to an agent; list_mail shows delivery status.',
-    [R('GET', '/smtp')],
-    'sensitive',
-  ],
-  [
     'Lists the agents running in the tenant, with the user each acts for: not offered to an agent, which reads nothing of the others running beside it.',
     [R('GET', '/agents'), R('GET', '/agents/:id')],
     'sensitive',
@@ -338,6 +329,111 @@ export const NOT_TOOLS: Readonly<Record<string, string>> = Object.fromEntries(
 export const NOT_TOOL_KINDS: Readonly<Record<string, NotToolKind>> = Object.fromEntries(
   WITHHELD.flatMap(([, routes, kind]) => routes.map((key) => [key, kind])),
 );
+
+// Why a read is not a tool. Each is a reason of the read list in ADR 0061.
+export const READ_WITHHELD_WHY = [
+  'secret-or-one-time-value',
+  'binary-download',
+  'whole-tenant-download',
+  'personal-data-beyond-need',
+  'rendered-page',
+  'volume-at-scale',
+  'assistant-control-plane',
+  'injection-surface',
+] as const;
+export type ReadWithheldWhy = (typeof READ_WITHHELD_WHY)[number];
+
+const ROUTE_CLASSES_DOCUMENT = 'docs/protocols/mcp-route-classes.md';
+const READ_DECISION =
+  'docs/adr/0061-the-assistants-write-surface-tiers-human-only-operations-and-the-coverage-guard.md';
+
+export interface ReadWithheldEntry {
+  readonly routes: readonly string[];
+  readonly kind: NotToolKind;
+  readonly why: ReadWithheldWhy;
+  readonly decision: string;
+  readonly note: string;
+}
+
+// Every GET route that is not a tool, with the closed reason and the document that
+// decided it. `kind` is the route's class in the withheld list above; the coverage
+// test holds the two to each other.
+export const READ_WITHHELD: readonly ReadWithheldEntry[] = [
+  {
+    routes: [R('GET', '/export')],
+    kind: 'denied',
+    why: 'whole-tenant-download',
+    decision: ROUTE_CLASSES_DOCUMENT,
+    note: 'The whole tenant in one answer, which a person fetches with their own token.',
+  },
+  {
+    routes: [R('GET', '/audit/export')],
+    kind: 'denied',
+    why: 'volume-at-scale',
+    decision: READ_DECISION,
+    note: 'Up to 10,000 audit events in one download; list_audit pages the same trail.',
+  },
+  {
+    routes: [R('GET', '/theme/assets/:assetId/content')],
+    kind: 'denied',
+    why: 'binary-download',
+    decision: ROUTE_CLASSES_DOCUMENT,
+    note: 'The bytes of an uploaded theme image, which the model cannot read.',
+  },
+  {
+    routes: [
+      R('GET', '/theme/preview'),
+      R('GET', '/clients/:id/theme/preview'),
+      R('GET', '/mail/preview'),
+      R('GET', '/clients/:id/mail/preview'),
+    ],
+    kind: 'not-useful',
+    why: 'rendered-page',
+    decision: ROUTE_CLASSES_DOCUMENT,
+    note: 'A page rendered for a browser frame, not data.',
+  },
+  {
+    routes: [R('GET', '/subjects/:id/profile'), R('GET', '/clients/:id/evaluate')],
+    kind: 'sensitive',
+    why: 'personal-data-beyond-need',
+    decision: ROUTE_CLASSES_DOCUMENT,
+    note: 'Profile claims, and the claims a token would carry for one subject.',
+  },
+  {
+    routes: [R('GET', '/agents'), R('GET', '/agents/:id'), R('GET', '/agent-approvals')],
+    kind: 'sensitive',
+    why: 'assistant-control-plane',
+    decision: READ_DECISION,
+    note: 'The agents the tenant runs and what they asked of their owners.',
+  },
+  {
+    routes: [
+      R('GET', '/assistant/status'),
+      R('GET', '/assistant/settings'),
+      R('GET', '/assistant/conversations'),
+      R('GET', '/assistant/last-conversation'),
+      R('GET', '/assistant/conversations/:id'),
+      R('GET', '/assistant/conversations/:id/export'),
+      R('GET', '/assistant/conversations/:id/export/markdown'),
+      R('GET', '/assistant/conversations/:id/approvals'),
+      R('GET', '/assistant/activity'),
+      R('GET', '/assistant/activity/conversations/:id'),
+      R('GET', '/assistant/activity/conversations/:id/promptfoo'),
+    ],
+    kind: 'sensitive',
+    why: 'assistant-control-plane',
+    decision: READ_DECISION,
+    note: 'The assistant’s own settings, conversations, approvals and activity.',
+  },
+];
+
+// A read tool whose route is one of these is not offered to the console
+// assistant, with the reason and the document that decided it. A read of the
+// agent layer or the assistant's own records must be listed here to be a tool at
+// all; none is today, because those routes have no tool.
+export const ASSISTANT_WITHHELD: Readonly<
+  Record<string, { readonly why: ReadWithheldWhy; readonly decision: string }>
+> = {};
 
 // Why the console assistant does not make a write itself. Each is the reason of a
 // group in ADR 0061, and a group has exactly one.

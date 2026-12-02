@@ -239,6 +239,11 @@ interface ChatBase {
    */
   readonly ownerCapabilities?: (caller: ChatCaller) => Promise<ReadonlySet<string>>;
   /**
+   * Whether a tenant is the system tenant, the only one the instance-wide reads
+   * are offered in. Absent, every tenant is judged to be it and nothing is withheld.
+   */
+  readonly isSystemTenant?: (tenantId: string) => boolean;
+  /**
    * How a turn of one of the caller's conversations gets a token and runs a tool.
    * `turnId` names the turn, so each tool call's audit row can carry it.
    */
