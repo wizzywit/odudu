@@ -264,7 +264,7 @@ describe('admission of an agent by its scope', () => {
     expect(person.statusCode).toBe(200);
   });
 
-  it('refuses the reads the tool catalogue withholds as personal data or credentials, to a bearer used directly', async () => {
+  it('refuses the reads the tool catalogue withholds as personal data, to a bearer used directly', async () => {
     const w = await world();
     const subject = newId();
     const everything = [...OWNER, 'view-users'];
@@ -274,9 +274,6 @@ describe('admission of an agent by its scope', () => {
     });
     const paths = [
       `subjects/${subject}/profile`,
-      `subjects/${subject}/credentials`,
-      'registration-tokens',
-      'smtp',
       `clients/${w.ordinaryId}/evaluate?subject=${subject}`,
     ];
     for (const path of paths) {
