@@ -28,6 +28,7 @@ Domains
 Export
 Observe
 Audit trail
+Assistant activity
 Signed in as 
 admin@odudu.local
  from 
@@ -38,10 +39,24 @@ Light
 Dark
 Switch tenant
 Sign out
+Ask the assistant
+Ask
+or press 
+⌘
+Command
++
+K
 Collapse menu
 or press 
 [
 odudu · demo
+Ask the assistant
+Ask
+or press 
+⌘
+Command
++
+K
 Menu
 System
 Acting in 
@@ -51,6 +66,7 @@ Back to system
 demo
 Audit trail
 Every change made in this tenant, and every one refused, with who made it and from where.
+Explain with the assistant
 Export these events
 Event type
 Any event type

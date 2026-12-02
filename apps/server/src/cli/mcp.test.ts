@@ -101,6 +101,7 @@ function authority(
           issuerTenantName: 'acme',
           capabilities: ['view-users'],
           crossTenant: false,
+          assistant_available: false,
         }),
       );
     }
@@ -316,7 +317,7 @@ describe('odudu mcp with a service account key', () => {
     const read = await run(KEY_ARGS, { env: { ODUDU_MCP_KEY: keyText }, input: SESSION });
     const readNames = toolNames(read.lines);
     expect(readNames).toEqual(TENANT_TOOLS.filter((t) => t.access === 'read').map((t) => t.name));
-    expect(readNames.length).toBe(62);
+    expect(readNames.length).toBe(65);
 
     const a = authority();
     const write = await run([...KEY_ARGS, '--allow-writes'], {
@@ -704,6 +705,7 @@ describe('odudu mcp at a tenant with a domain of its own', () => {
             issuerTenantName: 'acme',
             capabilities: [],
             crossTenant: false,
+            assistant_available: false,
           }),
         );
       }
@@ -881,6 +883,7 @@ describe('odudu mcp keeps a sign-in for the address it was made at', () => {
             issuerTenantName: 'acme',
             capabilities: [],
             crossTenant: false,
+            assistant_available: false,
           }),
         );
       }

@@ -14,26 +14,39 @@ export interface AgentWriteRoute {
   readonly target: 'client' | 'client-content' | 'scope' | 'none';
   readonly body: 'fields' | 'whole';
   readonly fields: readonly string[];
+  // A call may carry no body at all, as one whose route reads none or has every
+  // member optional does. A body that is sent is held to `fields` all the same.
+  readonly bodyOptional?: true;
 }
 
-// Reads an agent never gets, though a GET. The first three each return a whole
-// tenant, or bytes, in one call. The rest are personal data, credential metadata,
-// the mail relay login, and the agents and approvals the tenant runs, which the
-// MCP tool catalogue withholds (`NOT_TOOLS`, kinds `denied` and `sensitive`): a
-// tool's absence binds nobody who holds the bearer, so the door refuses them
-// too, and the coverage test holds the two lists to each other.
+// Reads an agent never gets: a whole tenant or bytes in one call, personal data,
+// the agents and approvals the tenant runs, and the assistant's own records. A
+// tool's absence binds nobody who holds the bearer, so the door refuses them too
+// (`NOT_TOOLS` kinds `denied` and `sensitive`; the coverage test ties the lists).
+// The token, credential and SMTP reads are not here: their MCP tools mask the
+// credential id and the relay login, a property of the tools and no guarantee of
+// this door. An agent calling the admin API directly sees the raw route output,
+// which holds no secret.
 export const AGENT_DENIED_READS: readonly string[] = [
   'GET /admin/tenants/:tenant/export',
   'GET /admin/tenants/:tenant/audit/export',
   'GET /admin/tenants/:tenant/theme/assets/:assetId/content',
   'GET /admin/tenants/:tenant/subjects/:id/profile',
-  'GET /admin/tenants/:tenant/subjects/:id/credentials',
-  'GET /admin/tenants/:tenant/registration-tokens',
-  'GET /admin/tenants/:tenant/smtp',
   'GET /admin/tenants/:tenant/clients/:id/evaluate',
   'GET /admin/tenants/:tenant/agents',
   'GET /admin/tenants/:tenant/agents/:id',
   'GET /admin/tenants/:tenant/agent-approvals',
+  'GET /admin/tenants/:tenant/assistant/status',
+  'GET /admin/tenants/:tenant/assistant/settings',
+  'GET /admin/tenants/:tenant/assistant/conversations',
+  'GET /admin/tenants/:tenant/assistant/last-conversation',
+  'GET /admin/tenants/:tenant/assistant/conversations/:id',
+  'GET /admin/tenants/:tenant/assistant/conversations/:id/export',
+  'GET /admin/tenants/:tenant/assistant/conversations/:id/export/markdown',
+  'GET /admin/tenants/:tenant/assistant/conversations/:id/approvals',
+  'GET /admin/tenants/:tenant/assistant/activity',
+  'GET /admin/tenants/:tenant/assistant/activity/conversations/:id',
+  'GET /admin/tenants/:tenant/assistant/activity/conversations/:id/promptfoo',
 ];
 
 // The two reads that span tenants. An agent acts inside the one tenant its
@@ -186,6 +199,7 @@ export function agentBodyAdmitted(
   const entry = writeEntry(route, routes);
   if (entry === undefined) return false;
   if (entry.method === 'DELETE') return body === undefined;
+  if (body === undefined) return entry.bodyOptional === true;
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return false;
   return Reflect.ownKeys(body).every(
     (member) => typeof member === 'string' && entry.fields.includes(member),

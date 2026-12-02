@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '#/service/catalogue';
-import { directCallerTools, toolVisible, visibleTools } from '#/service/visible-tools';
+import {
+  directCallerTools,
+  endpointTools,
+  toolVisible,
+  visibleTools,
+} from '#/service/visible-tools';
 
 const ALL = new Set([
   'manage-clients',
@@ -49,7 +54,7 @@ describe('visibleTools', () => {
 
   it('lists a read tool for a token holding only mcp:write, as the admin API admits a GET under either', () => {
     expect(visibleTools(TOOLS, ['mcp:write'], ALL, true).map((t) => t.name)).toEqual(
-      TOOLS.map((t) => t.name),
+      endpointTools(TOOLS).map((t) => t.name),
     );
   });
 
@@ -71,7 +76,9 @@ describe('visibleTools', () => {
     expect(visibleTools(TOOLS, ['mcp:read'], null, true)).toHaveLength(
       TOOLS.filter((t) => t.access === 'read').length,
     );
-    expect(visibleTools(TOOLS, ['mcp:write'], null, true)).toHaveLength(TOOLS.length);
+    expect(visibleTools(TOOLS, ['mcp:write'], null, true)).toHaveLength(
+      endpointTools(TOOLS).length,
+    );
     expect(visibleTools(TOOLS, ['openid'], null, true)).toEqual([]);
   });
 
@@ -157,7 +164,7 @@ describe('visibleTools', () => {
 });
 
 describe('directCallerTools', () => {
-  const writes = TOOLS.filter((t) => t.access === 'write');
+  const writes = TOOLS.filter((t) => t.access === 'write' && t.audience !== 'assistant');
   const amends = (tool: { routeKey: string }) => tool.routeKey.startsWith('PATCH ');
 
   it('leaves out every tool that creates, sets or clears, which only the MCP endpoint counts', () => {
@@ -174,7 +181,9 @@ describe('directCallerTools', () => {
     const direct = directCallerTools(TOOLS).map((t) => t.name);
     for (const name of held) expect(direct, name).not.toContain(name);
     expect(direct).toEqual(
-      TOOLS.filter((t) => t.access === 'read' || amends(t)).map((t) => t.name),
+      endpointTools(TOOLS)
+        .filter((t) => t.access === 'read' || amends(t))
+        .map((t) => t.name),
     );
   });
 
@@ -185,5 +194,48 @@ describe('directCallerTools', () => {
     expect(direct).toContain('update_tenant_text_settings');
     expect(direct.filter((n) => n.startsWith('list_')).length).toBeGreaterThan(10);
     expect(direct).toEqual([...direct].sort());
+  });
+});
+
+describe('a tool for the assistant alone', () => {
+  const [first] = TOOLS.filter((tool) => tool.access === 'read');
+  if (first === undefined) throw new Error('no read tool to copy');
+  const assistantOnly = { ...first, name: 'assistant_only_probe', audience: 'assistant' as const };
+  const withProbe = [...TOOLS, assistantOnly];
+
+  it('is not listed to an agent holding every scope and capability', () => {
+    const names = visibleTools(withProbe, ['mcp:read', 'mcp:write'], ALL, true).map((t) => t.name);
+    expect(names).not.toContain('assistant_only_probe');
+    expect(names).toContain(first.name);
+  });
+
+  it('is not served to a direct caller', () => {
+    expect(directCallerTools(withProbe).map((t) => t.name)).not.toContain('assistant_only_probe');
+  });
+
+  it('is not one of the tools the endpoint serves by name', () => {
+    expect(endpointTools(withProbe).map((t) => t.name)).not.toContain('assistant_only_probe');
+    const own = TOOLS.filter((tool) => tool.audience === 'assistant');
+    expect(endpointTools(TOOLS)).toHaveLength(TOOLS.length - own.length);
+  });
+
+  it('is, for the writes it makes after a person approves, one of these eight', () => {
+    const own = TOOLS.filter((tool) => tool.audience === 'assistant' && tool.access === 'write');
+    expect(own.map((tool) => tool.name).sort()).toEqual([
+      'create_domain',
+      'create_flow',
+      'restore_builtin_scopes',
+      'send_actions_email',
+      'send_password_reset',
+      'send_verification',
+      'test_mail_relay',
+      'verify_domain',
+    ]);
+  });
+
+  it('is a tool of audience all when none is said', () => {
+    for (const tool of TOOLS.filter((candidate) => candidate.audience !== 'assistant')) {
+      expect(tool.audience, tool.name).toBeUndefined();
+    }
   });
 });

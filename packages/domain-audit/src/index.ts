@@ -23,5 +23,6 @@ export {
   type VocabularyEventInput,
   type VocabularyEventType,
 } from '#/service/vocabulary';
+export { isOwnRecord, ownRecordExclusion, type OwnRecordWorld } from '#/service/own-record';
 export { ADMIN_MUTATION_ACTIONS, type AdminMutationAction } from '#/service/admin-mutation-actions';
 export { requestContextFrom, type RequestContext } from '#/service/request-context';

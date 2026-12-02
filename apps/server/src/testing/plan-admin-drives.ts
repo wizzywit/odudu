@@ -6,6 +6,7 @@ import { subjectRepository } from '@odudu/domain-identity';
 import {
   ADMIN_API_AUDIENCE,
   ADMIN_CLIENT_ID,
+  ASSISTANT_CLIENT_ID,
   clientRepository,
   MANAGE_TENANTS,
   SYSTEM_TENANT_NAME,
@@ -102,6 +103,7 @@ export async function mintAdminToken(
   world: Pick<PlanWorld, 'http' | 'app'>,
   tenant: { readonly id: string; readonly name: string },
   capabilities: readonly string[],
+  as: 'person' | 'assistant' = 'person',
 ): Promise<string> {
   const discovery = await world.http.inject({
     url: `/tenants/${tenant.name}/.well-known/openid-configuration`,
@@ -125,13 +127,17 @@ export async function mintAdminToken(
       authenticators: ['pwd'],
       secretHash: SessionEntry.issue(sessionId).secretHash(),
     });
+    const signing =
+      as === 'assistant' ? await clientRepository(tx).byClientId(ASSISTANT_CLIENT_ID) : adminClient;
+    if (signing === null) throw new Error(`${tenant.name} has no built-in assistant client`);
+    const scope = as === 'assistant' ? 'mcp:read' : '';
     const grantId = newId();
     await tokenGrantRepository(tx).create({
       id: grantId,
       tenantId: tenant.id,
-      clientId: adminClient.id,
+      clientId: signing.id,
       subjectId: subject.id,
-      scope: '',
+      scope,
       audience: [ADMIN_API_AUDIENCE],
       sessionId,
     });
@@ -142,13 +148,14 @@ export async function mintAdminToken(
         iss: issuer,
         sub: subject.id,
         aud: [ADMIN_API_AUDIENCE],
-        client_id: ADMIN_CLIENT_ID,
-        scope: '',
+        client_id: signing.clientId,
+        scope,
         iat,
         exp: iat + 3600,
         jti: newId(),
         grant_id: grantId,
         sid: sessionId,
+        ...(as === 'assistant' ? { act: { sub: 'instance' }, via: 'mcp' } : {}),
       },
       { key, kek: KEK, typ: 'at+jwt' },
     );
@@ -162,6 +169,8 @@ export interface AdminTokens {
   // widest set of holders a ceiling over the tenant has to exclude.
   readonly usersOnly: string;
   readonly sessionsOnly: string;
+  // The console assistant's token of an administrator who may read the audit trail.
+  readonly assistant: string;
 }
 
 export async function adminTokens(world: PlanWorld): Promise<AdminTokens> {
@@ -184,6 +193,12 @@ export async function adminTokens(world: PlanWorld): Promise<AdminTokens> {
     sessionsOnly: await mintAdminToken(world, { id: world.tenantId, name: TARGET_TENANT }, [
       'manage-sessions',
     ]),
+    assistant: await mintAdminToken(
+      world,
+      { id: world.tenantId, name: TARGET_TENANT },
+      ['view-audit'],
+      'assistant',
+    ),
   };
 }
 
@@ -209,8 +224,20 @@ function rowsOf(res: LightMyRequestResponse): number | undefined {
 export interface AdminDrive {
   readonly path: string;
   readonly system?: boolean;
+  // Read with the assistant's token, which leaves out its own record.
+  readonly assistant?: true;
   // Statuses other than 200 that are the answer: an export past its row cap.
   readonly alsoAnswers?: readonly number[];
+}
+
+function tokenOf(drive: AdminDrive, tokens: AdminTokens): string {
+  if (drive.assistant === true) return tokens.assistant;
+  return drive.system === true ? tokens.system : tokens.tenant;
+}
+
+// The assistant's read of a path is a run of its own, named apart.
+function noteOf(drive: AdminDrive): string {
+  return drive.assistant === true ? ' (as the assistant)' : '';
 }
 
 function get(world: PlanWorld, token: string, url: string): Promise<LightMyRequestResponse> {
@@ -248,6 +275,18 @@ const AUDIT_FILTERS: readonly ((ids: AdminIds) => string)[] = [
   () => BOUNDED_PAIR,
   () => `${BOUNDED_PAIR}&from=${WINDOW_FROM}&to=${WINDOW_TO}`,
 ];
+
+// What the assistant's token reads of the trail: the page and count with no
+// filter, and with the filters its tools take, each AND-ed with the exclusion
+// of its own record.
+const ASSISTANT_AUDIT_QUERIES = [
+  '',
+  'event_type=authentication',
+  `from=${WINDOW_FROM}&to=${WINDOW_TO}`,
+  'outcome=refused',
+  'action=login.success',
+  BOUNDED_PAIR,
+] as const;
 
 export function adminPaths(ids: AdminIds): {
   readonly lists: AdminDrive[];
@@ -298,6 +337,10 @@ export function adminPaths(ids: AdminIds): {
     { path: `${T}/audit?event_type=authentication` },
     { path: `${T}/audit?actor_subject_id=${ids.subject}` },
     { path: `${T}/audit?action=login.success` },
+    ...ASSISTANT_AUDIT_QUERIES.map((query): AdminDrive => ({
+      path: `${T}/audit${query === '' ? '' : `?${query}`}`,
+      assistant: true,
+    })),
     { path: `${T}/audit?outcome=refused` },
     { path: `${T}/audit?resource_type=subject&resource_id=${ids.subject}` },
     ...AUDIT_FILTERS.map((query) => ({ path: `${T}/audit?${query(ids)}` })),
@@ -379,6 +422,10 @@ export function adminPaths(ids: AdminIds): {
     { path: `${T}/theme/versions` },
     { path: `${C}/${ids.client}/theme` },
     { path: `${C}/${ids.client}/theme/versions` },
+    ...ASSISTANT_AUDIT_QUERIES.map((query): AdminDrive => ({
+      path: `${T}/audit/count${query === '' ? '' : `?${query}`}`,
+      assistant: true,
+    })),
     { path: `${T}/audit/export`, alsoAnswers: [413] },
     { path: `${T}/audit/export?actor_subject_id=${ids.subject}` },
     { path: `${T}/audit/export?resource_type=subject&resource_id=${ids.subject}` },
@@ -422,7 +469,7 @@ export async function driveAdmin(
   const sizes: ReadSize[] = [];
 
   for (const drive of lists) {
-    const token = drive.system === true ? tokens.system : tokens.tenant;
+    const token = tokenOf(drive, tokens);
     const joiner = drive.path.includes('?') ? '&' : '?';
     const sized = (limit: number): string => `${drive.path}${joiner}limit=${String(limit)}`;
     await get(world, token, sized(1));
@@ -432,29 +479,33 @@ export async function driveAdmin(
         `GET ${drive.path}: ${String(small.result.statusCode)} ${small.result.body.slice(0, 300)}`,
       );
     }
-    const response = await capture(`GET ${drive.path}`, 'admin', () =>
+    const response = await capture(`GET ${drive.path}${noteOf(drive)}`, 'admin', () =>
       get(world, token, sized(MAX_LIMIT)),
     );
     if (response.statusCode !== 200)
       throw new Error(`GET ${drive.path}: ${String(response.statusCode)}`);
     const listed = rowsOf(response);
-    if (listed !== undefined) sizes.push({ path: `GET ${drive.path}`, rows: listed });
+    if (listed !== undefined)
+      sizes.push({ path: `GET ${drive.path}${noteOf(drive)}`, rows: listed });
     const large = await recorder.record(() => get(world, token, sized(MAX_LIMIT)));
     counts.push({
-      path: `GET ${drive.path}`,
+      path: `GET ${drive.path}${noteOf(drive)}`,
       small: small.statements.filter(isWork).length,
       large: large.statements.filter(isWork).length,
     });
   }
 
   for (const drive of reads) {
-    const token = drive.system === true ? tokens.system : tokens.tenant;
-    const res = await capture(`GET ${drive.path}`, 'admin', () => get(world, token, drive.path));
+    const token = tokenOf(drive, tokens);
+    const res = await capture(`GET ${drive.path}${noteOf(drive)}`, 'admin', () =>
+      get(world, token, drive.path),
+    );
     if (res.statusCode !== 200 && drive.alsoAnswers?.includes(res.statusCode) !== true) {
       throw new Error(`GET ${drive.path}: ${String(res.statusCode)} ${res.body.slice(0, 300)}`);
     }
     const listed = rowsOf(res);
-    if (listed !== undefined) sizes.push({ path: `GET ${drive.path}`, rows: listed });
+    if (listed !== undefined)
+      sizes.push({ path: `GET ${drive.path}${noteOf(drive)}`, rows: listed });
   }
   return { counts, sizes };
 }

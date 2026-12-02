@@ -73,12 +73,20 @@ describe('scopeAdmits over every admin route', () => {
       'GET /admin/tenants/:tenant/agent-approvals',
       'GET /admin/tenants/:tenant/agents',
       'GET /admin/tenants/:tenant/agents/:id',
+      'GET /admin/tenants/:tenant/assistant/activity',
+      'GET /admin/tenants/:tenant/assistant/activity/conversations/:id',
+      'GET /admin/tenants/:tenant/assistant/activity/conversations/:id/promptfoo',
+      'GET /admin/tenants/:tenant/assistant/conversations',
+      'GET /admin/tenants/:tenant/assistant/conversations/:id',
+      'GET /admin/tenants/:tenant/assistant/conversations/:id/approvals',
+      'GET /admin/tenants/:tenant/assistant/conversations/:id/export',
+      'GET /admin/tenants/:tenant/assistant/conversations/:id/export/markdown',
+      'GET /admin/tenants/:tenant/assistant/last-conversation',
+      'GET /admin/tenants/:tenant/assistant/settings',
+      'GET /admin/tenants/:tenant/assistant/status',
       'GET /admin/tenants/:tenant/audit/export',
       'GET /admin/tenants/:tenant/clients/:id/evaluate',
       'GET /admin/tenants/:tenant/export',
-      'GET /admin/tenants/:tenant/registration-tokens',
-      'GET /admin/tenants/:tenant/smtp',
-      'GET /admin/tenants/:tenant/subjects/:id/credentials',
       'GET /admin/tenants/:tenant/subjects/:id/profile',
       'GET /admin/tenants/:tenant/theme/assets/:assetId/content',
     ]);
@@ -88,6 +96,18 @@ describe('scopeAdmits over every admin route', () => {
       if (r !== undefined) {
         expect(scopeAdmits([MCP_READ_SCOPE, MCP_WRITE_SCOPE], r, true)).toBe(false);
       }
+    }
+  });
+
+  it('admits the three reads whose masked answer the MCP tools give, to the read scope', () => {
+    for (const k of [
+      'GET /admin/tenants/:tenant/registration-tokens',
+      'GET /admin/tenants/:tenant/smtp',
+      'GET /admin/tenants/:tenant/subjects/:id/credentials',
+    ]) {
+      const r = ADMIN_ROUTES.find((x) => key(x) === k);
+      expect(r, k).toBeDefined();
+      if (r !== undefined) expect(scopeAdmits([MCP_READ_SCOPE], r, true), k).toBe(true);
     }
   });
 

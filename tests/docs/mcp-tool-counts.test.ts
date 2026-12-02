@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../../packages/mcp/src/service/catalogue.js';
 import { REPO_ROOT } from './markdown.js';
 
-const READ = TOOLS.filter((tool) => tool.access === 'read').length;
-const WRITE = TOOLS.filter((tool) => tool.access === 'write').length;
+// What an outside agent is offered: the assistant's own tools are not among them.
+const OFFERED = TOOLS.filter((tool) => tool.audience !== 'assistant');
+const READ = OFFERED.filter((tool) => tool.access === 'read').length;
+const WRITE = OFFERED.filter((tool) => tool.access === 'write').length;
 
 // Pages that state how many tools the endpoint offers. The count is read
 // from the catalogue, so adding or removing a tool fails here until each
@@ -36,10 +38,10 @@ const WORDS: Record<string, number> = { two: 2, seven: 7, ten: 10, twelve: 12 };
 const number = (word: string): number => WORDS[word] ?? Number(word);
 
 describe('the MCP tool counts the documents state', () => {
-  it('are the catalogue’s: 64 read tools and 12 write tools', () => {
-    expect(READ).toBe(64);
+  it('are the catalogue’s: 67 read tools and 12 write tools', () => {
+    expect(READ).toBe(67);
     expect(WRITE).toBe(12);
-    expect(TOOLS).toHaveLength(READ + WRITE);
+    expect(OFFERED).toHaveLength(READ + WRITE);
   });
 
   it.each(PAGES)('%s names no other count', (file) => {
@@ -53,7 +55,7 @@ describe('the MCP tool counts the documents state', () => {
   it('is said at least once, so the check reads something', () => {
     const said = PAGES.flatMap((file) => [
       ...readFileSync(path.join(REPO_ROOT, file), 'utf8').matchAll(
-        /\b64\s+(?:read\s+tools|tools\s+that\s+read)/gu,
+        /\b67\s+(?:read\s+tools|tools\s+that\s+read)/gu,
       ),
     ]);
     expect(said.length).toBeGreaterThanOrEqual(3);

@@ -9,8 +9,9 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
-import { lazyFeatureRoute } from '#/app/lazyFeatureRoute';
+import { lazyFeatureRoute, type FeatureRoute } from '#/app/lazyFeatureRoute';
 import { NavigationGuard } from '#/app/NavigationGuard';
+import type { AssistantPanelSlot } from '#/entities/assistant';
 import { RouteFailure, ShellFailure } from '#/widgets/failure';
 import { ConsoleHome } from '#/pages/console-home';
 import { SessionGate } from '#/widgets/session-gate';
@@ -57,13 +58,26 @@ const root = createRootRoute({
 
 const home = createRoute({ getParentRoute: () => root, path: '/', component: ConsoleHome });
 
+// The assistant's panel is a widget of its own, drawn inside the shell; the shell
+// takes it as a function so that neither widget imports the other.
+// It is its own chunk, with the chat client it reads the stream with, fetched
+// when the panel is first opened: nobody who never opens it pays for it.
+const LazyAssistantPanel = lazyFeatureRoute<AssistantPanelSlot>(
+  () => import('#/widgets/assistant-panel').then((widget) => widget.AssistantPanel),
+  'Loading the assistant',
+);
+
+function renderAssistantPanel(slot: AssistantPanelSlot) {
+  return <LazyAssistantPanel key={slot.tenant} {...slot} />;
+}
+
 const tenant = createRoute({
   getParentRoute: () => root,
   path: '$tenant',
   component: function Tenant() {
     const { tenant: name } = tenant.useParams();
     return (
-      <TenantShell tenant={name}>
+      <TenantShell tenant={name} renderAssistantPanel={renderAssistantPanel}>
         <Outlet />
       </TenantShell>
     );
@@ -71,6 +85,14 @@ const tenant = createRoute({
   notFoundComponent: PageNotFound,
   errorComponent: ShellFailure,
 });
+
+// Every page under a tenant is remounted when the tenant changes.
+function tenantPage(Page: FeatureRoute<{ tenant: string }>) {
+  return function TenantPage() {
+    const { tenant: name } = tenant.useParams();
+    return <Page key={name} tenant={name} />;
+  };
+}
 
 const Overview = lazyFeatureRoute(
   () => import('#/pages/overview').then((feature) => feature.OverviewPage),
@@ -80,10 +102,7 @@ const Overview = lazyFeatureRoute(
 const overview = createRoute({
   getParentRoute: () => tenant,
   path: '/',
-  component: function TenantOverview() {
-    const { tenant: name } = tenant.useParams();
-    return <Overview key={name} tenant={name} />;
-  },
+  component: tenantPage(Overview),
 });
 
 function tenantsPage(
@@ -119,10 +138,7 @@ const tenantPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'tenants',
-    component: function TenantList() {
-      const { tenant: name } = tenant.useParams();
-      return <Tenants key={name} tenant={name} />;
-    },
+    component: tenantPage(Tenants),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -145,26 +161,17 @@ const tenantPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'new-tenant',
-    component: function TenantCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewTenant key={name} tenant={name} />;
-    },
+    component: tenantPage(NewTenant),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'import-tenant',
-    component: function TenantImport() {
-      const { tenant: name } = tenant.useParams();
-      return <ImportTenant key={name} tenant={name} />;
-    },
+    component: tenantPage(ImportTenant),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'export',
-    component: function TenantExport() {
-      const { tenant: name } = tenant.useParams();
-      return <Export key={name} tenant={name} />;
-    },
+    component: tenantPage(Export),
   }),
 ] as const;
 const tenantRecord = tenantPages[1];
@@ -178,19 +185,13 @@ const SystemAdministrators = lazyFeatureRoute(
 const systemAdmins = createRoute({
   getParentRoute: () => tenant,
   path: 'system-admins',
-  component: function SystemAdmins() {
-    const { tenant: name } = tenant.useParams();
-    return <SystemAdministrators key={name} tenant={name} />;
-  },
+  component: tenantPage(SystemAdministrators),
 });
 
 const newSystemAdmin = createRoute({
   getParentRoute: () => tenant,
   path: 'system-admins/new',
-  component: function SystemAdminCreation() {
-    const { tenant: name } = tenant.useParams();
-    return <NewSystemAdministrator key={name} tenant={name} />;
-  },
+  component: tenantPage(NewSystemAdministrator),
 });
 
 function subjectsPage(name: 'SubjectsPage' | 'NewSubjectPage') {
@@ -211,18 +212,12 @@ const subjectPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'subjects',
-    component: function SubjectList() {
-      const { tenant: name } = tenant.useParams();
-      return <Subjects key={name} tenant={name} />;
-    },
+    component: tenantPage(Subjects),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'subjects/new',
-    component: function SubjectCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewSubject key={name} tenant={name} />;
-    },
+    component: tenantPage(NewSubject),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -254,18 +249,12 @@ const groupPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'groups',
-    component: function GroupList() {
-      const { tenant: name } = tenant.useParams();
-      return <Groups key={name} tenant={name} />;
-    },
+    component: tenantPage(Groups),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'groups/new',
-    component: function GroupCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewGroup key={name} tenant={name} />;
-    },
+    component: tenantPage(NewGroup),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -297,18 +286,12 @@ const rolePages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'roles',
-    component: function RoleList() {
-      const { tenant: name } = tenant.useParams();
-      return <Roles key={name} tenant={name} />;
-    },
+    component: tenantPage(Roles),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'roles/new',
-    component: function RoleCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewRole key={name} tenant={name} />;
-    },
+    component: tenantPage(NewRole),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -340,18 +323,12 @@ const clientPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'clients',
-    component: function ClientList() {
-      const { tenant: name } = tenant.useParams();
-      return <Clients key={name} tenant={name} />;
-    },
+    component: tenantPage(Clients),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'clients/new',
-    component: function ClientCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewClient key={name} tenant={name} />;
-    },
+    component: tenantPage(NewClient),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -383,18 +360,12 @@ const scopePages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'scopes',
-    component: function ScopeList() {
-      const { tenant: name } = tenant.useParams();
-      return <Scopes key={name} tenant={name} />;
-    },
+    component: tenantPage(Scopes),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'scopes/new',
-    component: function ScopeCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewScope key={name} tenant={name} />;
-    },
+    component: tenantPage(NewScope),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -416,10 +387,7 @@ const RegistrationTokens = lazyFeatureRoute(
 const registrationTokens = createRoute({
   getParentRoute: () => tenant,
   path: 'registration-tokens',
-  component: function RegistrationTokenList() {
-    const { tenant: name } = tenant.useParams();
-    return <RegistrationTokens key={name} tenant={name} />;
-  },
+  component: tenantPage(RegistrationTokens),
 });
 
 function flowPage(name: 'FlowPage' | 'NewFlowPage') {
@@ -440,18 +408,12 @@ const flowPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'flow',
-    component: function SignInFlow() {
-      const { tenant: name } = tenant.useParams();
-      return <Flow key={name} tenant={name} />;
-    },
+    component: tenantPage(Flow),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'flow/new',
-    component: function FlowCreation() {
-      const { tenant: name } = tenant.useParams();
-      return <NewFlow key={name} tenant={name} />;
-    },
+    component: tenantPage(NewFlow),
   }),
   createRoute({
     getParentRoute: () => tenant,
@@ -473,10 +435,7 @@ const SigningKeys = lazyFeatureRoute(
 const signingKeys = createRoute({
   getParentRoute: () => tenant,
   path: 'keys',
-  component: function SigningKeysList() {
-    const { tenant: name } = tenant.useParams();
-    return <SigningKeys key={name} tenant={name} />;
-  },
+  component: tenantPage(SigningKeys),
 });
 
 const TenantSessions = lazyFeatureRoute(
@@ -487,10 +446,7 @@ const TenantSessions = lazyFeatureRoute(
 const tenantSessions = createRoute({
   getParentRoute: () => tenant,
   path: 'sessions',
-  component: function TenantSessionList() {
-    const { tenant: name } = tenant.useParams();
-    return <TenantSessions key={name} tenant={name} />;
-  },
+  component: tenantPage(TenantSessions),
 });
 
 function agentsPage(name: 'AgentsPage' | 'AgentApprovalsPage') {
@@ -507,18 +463,12 @@ const agentPages = [
   createRoute({
     getParentRoute: () => tenant,
     path: 'agents',
-    component: function AgentList() {
-      const { tenant: name } = tenant.useParams();
-      return <Agents key={name} tenant={name} />;
-    },
+    component: tenantPage(Agents),
   }),
   createRoute({
     getParentRoute: () => tenant,
     path: 'agents/approvals',
-    component: function AgentApprovalList() {
-      const { tenant: name } = tenant.useParams();
-      return <AgentApprovals key={name} tenant={name} />;
-    },
+    component: tenantPage(AgentApprovals),
   }),
 ] as const;
 
@@ -530,10 +480,7 @@ const Settings = lazyFeatureRoute(
 const settings = createRoute({
   getParentRoute: () => tenant,
   path: 'settings',
-  component: function TenantSettings() {
-    const { tenant: name } = tenant.useParams();
-    return <Settings key={name} tenant={name} />;
-  },
+  component: tenantPage(Settings),
 });
 
 const Email = lazyFeatureRoute(
@@ -544,10 +491,7 @@ const Email = lazyFeatureRoute(
 const email = createRoute({
   getParentRoute: () => tenant,
   path: 'email',
-  component: function TenantEmail() {
-    const { tenant: name } = tenant.useParams();
-    return <Email key={name} tenant={name} />;
-  },
+  component: tenantPage(Email),
 });
 
 const Domains = lazyFeatureRoute(
@@ -558,10 +502,7 @@ const Domains = lazyFeatureRoute(
 const domains = createRoute({
   getParentRoute: () => tenant,
   path: 'domains',
-  component: function TenantDomains() {
-    const { tenant: name } = tenant.useParams();
-    return <Domains key={name} tenant={name} />;
-  },
+  component: tenantPage(Domains),
 });
 
 const Branding = lazyFeatureRoute(
@@ -572,10 +513,7 @@ const Branding = lazyFeatureRoute(
 const branding = createRoute({
   getParentRoute: () => tenant,
   path: 'branding',
-  component: function TenantBranding() {
-    const { tenant: name } = tenant.useParams();
-    return <Branding key={name} tenant={name} />;
-  },
+  component: tenantPage(Branding),
 });
 
 const Audit = lazyFeatureRoute(
@@ -586,11 +524,35 @@ const Audit = lazyFeatureRoute(
 const audit = createRoute({
   getParentRoute: () => tenant,
   path: 'audit',
-  component: function TenantAudit() {
-    const { tenant: name } = tenant.useParams();
-    return <Audit key={name} tenant={name} />;
-  },
+  component: tenantPage(Audit),
 });
+
+const AssistantActivity = lazyFeatureRoute(
+  () => import('#/pages/assistant-activity').then((feature) => feature.AssistantActivityPage),
+  'Loading the assistant activity',
+);
+const AssistantReplay = lazyFeatureRoute(
+  () => import('#/pages/assistant-activity').then((feature) => feature.AssistantReplayPage),
+  'Loading the conversation',
+);
+
+const assistantActivityPages = [
+  createRoute({
+    getParentRoute: () => tenant,
+    path: 'assistant-activity',
+    component: tenantPage(AssistantActivity),
+  }),
+  createRoute({
+    getParentRoute: () => tenant,
+    path: 'assistant-activity/$id',
+    component: function AssistantActivityAtId() {
+      const { tenant: name } = tenant.useParams();
+      const { id } = assistantReplayRoute.useParams();
+      return <AssistantReplay key={`${name}/${id}`} tenant={name} id={id} />;
+    },
+  }),
+] as const;
+const assistantReplayRoute = assistantActivityPages[1];
 
 // Every feature chunk the routes load, for a caller that wants them all in
 // hand before the first render.
@@ -632,6 +594,8 @@ export function preloadFeatures(): Promise<void> {
     Email,
     Domains,
     Audit,
+    AssistantActivity,
+    AssistantReplay,
   ];
   return Promise.all(features.map((feature) => feature.preload())).then(() => undefined);
 }
@@ -658,6 +622,7 @@ const routeTree = root.addChildren([
     email,
     domains,
     audit,
+    ...assistantActivityPages,
   ]),
 ]);
 

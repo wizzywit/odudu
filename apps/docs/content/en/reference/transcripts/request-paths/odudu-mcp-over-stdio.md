@@ -93,7 +93,7 @@ jq -c 'select(.id==1)' out.jsonl
 {"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"odudu:demo","title":"Odudu (demo)","version":"1.0.0"},"instructions":"This server acts in the Odudu tenant \"demo\" only, as the person signed in; every tool works on that tenant. If you also have other Odudu servers connected, check the tenant before using a tool."},"jsonrpc":"2.0","id":1}
 ```
 
-The listing is the endpoint's, minus the twelve write tools, since the command was not asked for writes. Those are 62 tools, none of them starts with `update_`, `create_`, `set_` or `clear_`, and none is one of the two that list and count tenants, which only an agent of the `system` tenant is offered (no transcript here shows that agent, since the `system` tenant takes no `seed client` and its administrator signs in through a browser; the repository's integration tests run it):
+The listing is the endpoint's, minus the twelve write tools, since the command was not asked for writes. Those are 65 tools, none of them starts with `update_`, `create_`, `set_` or `clear_`, and none is one of the two that list and count tenants, which only an agent of the `system` tenant is offered (no transcript here shows that agent, since the `system` tenant takes no `seed client` and its administrator signs in through a browser; the repository's integration tests run it):
 
 ```bash
 jq -c 'select(.id==2) | .result.tools | length' out.jsonl
@@ -106,19 +106,20 @@ jq -r 'select(.id==2) | .result.tools[].name' out.jsonl | grep -c '_tenants$'
 ```
 
 ```
-62
+65
 count_audit count_clients count_groups count_roles count_scopes count_sessions count_subjects
 get_client get_client_installation get_client_mail_branding get_client_theme
 get_client_theme_preview_info get_domain get_flow get_flow_executions get_group get_group_roles
 get_mail_branding get_message_catalogue get_passkey_impact get_role get_role_composites get_scope
-get_scope_impact get_scope_mappers get_scope_roles get_settings get_stylesheet_hooks get_subject
-get_subject_admin_capabilities get_subject_groups get_subject_lockout get_subject_required_actions
-get_subject_roles get_tenant get_theme get_theme_preview_info get_username_policy list_audit
-list_builtin_scopes list_client_logout_deliveries list_client_sessions list_client_theme_versions
-list_clients list_domains list_flows list_groups list_keys list_mail list_message_overrides
-list_roles list_scope_clients list_scopes list_sessions list_subject_consents
-list_subject_effective_roles list_subject_grants list_subject_sessions
-list_subject_terms_acceptances list_subjects list_theme_versions whoami
+get_scope_impact get_scope_mappers get_scope_roles get_settings get_smtp_status
+get_stylesheet_hooks get_subject get_subject_admin_capabilities get_subject_groups
+get_subject_lockout get_subject_required_actions get_subject_roles get_tenant get_theme
+get_theme_preview_info get_username_policy list_audit list_builtin_scopes
+list_client_logout_deliveries list_client_sessions list_client_theme_versions list_clients
+list_domains list_flows list_groups list_keys list_mail list_message_overrides
+list_registration_tokens list_roles list_scope_clients list_scopes list_sessions
+list_subject_consents list_subject_credentials list_subject_effective_roles list_subject_grants
+list_subject_sessions list_subject_terms_acceptances list_subjects list_theme_versions whoami
 0
 0
 0

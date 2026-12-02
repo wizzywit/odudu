@@ -55,4 +55,6 @@ The trail only records. Nothing here changes anything, and there is nothing to d
 
 ## Do the same through the API
 
+Where the [assistant](./assistant.mdx#start-from-a-screen) is on, the page has **Explain with the assistant** beside **Export**. It opens the assistant with a question about the latest event ready to send. The assistant reads the trail through the same filters you have, but never sees or counts the events it left itself: its own tool calls, its answers and its approvals. You see them all here.
+
 The calls are in the [audit area of the admin API](../reference/generated/admin-api/audit/index.md), and the [event reference](../reference/generated/events.md) lists every action and what it means. [Consent and audit](../concepts/consent-and-audit.mdx) explains why the trail exists.

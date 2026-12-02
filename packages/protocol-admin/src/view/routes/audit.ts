@@ -76,6 +76,11 @@ function tooBroadProblem(deps: AuditRouteDeps) {
   );
 }
 
+// What the assistant's token may not read: its own record.
+function ownRecordOf(principal: AdminPrincipal): Pick<AuditEventCriteria, 'withoutOwnRecordOf'> {
+  return principal.agent?.assistant === true ? { withoutOwnRecordOf: principal.clientDbId } : {};
+}
+
 function criteriaOf(query: CountAuditQuery): AuditEventCriteria {
   return {
     ...(query.event_type !== undefined ? { eventType: query.event_type } : {}),
@@ -90,12 +95,12 @@ function criteriaOf(query: CountAuditQuery): AuditEventCriteria {
 }
 
 export function countAuditHandler(deps: AuditRouteDeps): AdminRouteHandler {
-  return async (request, reply, _principal, targetTenantId) => {
+  return async (request, reply, principal, targetTenantId) => {
     const parsed = countAuditQuerySchema.safeParse(request.query);
     if (!parsed.success) return sendProblem(reply, request, queryProblem(parsed.error));
     const counted = await boundedRead(
       deps,
-      (tx) => countAudit(tx, criteriaOf(parsed.data), COUNT_CAP),
+      (tx) => countAudit(tx, { ...criteriaOf(parsed.data), ...ownRecordOf(principal) }, COUNT_CAP),
       (fn) => adminTx(deps.database, request, targetTenantId, fn),
     );
     if (counted === TOO_BROAD) return sendProblem(reply, request, tooBroadProblem(deps));
@@ -174,6 +179,7 @@ export function listAuditHandler(deps: AuditRouteDeps): AdminRouteHandler {
           revealNames,
           tenantId: targetTenantId,
           limit,
+          ...ownRecordOf(principal),
           cursor: query.cursor,
           cursorKey: deps.cursorKey,
           ...(query.event_type !== undefined ? { eventType: query.event_type } : {}),

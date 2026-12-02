@@ -39,7 +39,10 @@ const TODAY: Record<string, RegExp> = {
 const read = (file: string): string => readFileSync(path.join(REPO_ROOT, file), 'utf8');
 const squash = (text: string): string => text.replace(/\s+/gu, ' ').toLowerCase();
 
-const WRITE_TOOLS = TOOLS.filter((tool) => tool.access === 'write');
+// The writes an outside agent may be offered: the assistant's own are not among them.
+const WRITE_TOOLS = TOOLS.filter(
+  (tool) => tool.access === 'write' && tool.audience !== 'assistant',
+);
 const ENDPOINT_ONLY = WRITE_TOOLS.length - directCallerTools(WRITE_TOOLS).length;
 const WORDED: Record<number, string> = { 5: 'five', 7: 'seven' };
 const WITH_A_TOOL = Number(
