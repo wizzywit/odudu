@@ -283,7 +283,7 @@ describe('the console assistant’s writes against the admin routes', () => {
 
   it('only ever shrinks the unplaced writes', () => {
     // Lower this number when a tool serves a route; raising it fails review.
-    const CEILING = 62;
+    const CEILING = 54;
     expect(UNPLACED_WRITES.length).toBeLessThanOrEqual(CEILING);
   });
 
