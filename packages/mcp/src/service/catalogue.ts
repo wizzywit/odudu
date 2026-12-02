@@ -7,18 +7,22 @@ import { clientTools } from '#/service/tools/clients';
 import { consentTools } from '#/service/tools/consents';
 import { termsAcceptanceTools } from '#/service/tools/terms-acceptances';
 import { domainTools } from '#/service/tools/domains';
+import { domainWriteTools } from '#/service/tools/domains-write';
 import { flowTools } from '#/service/tools/flow';
+import { flowWriteTools } from '#/service/tools/flows-write';
 import { grantTools } from '#/service/tools/grants';
 import { groupTools } from '#/service/tools/groups';
 import { groupWriteTools } from '#/service/tools/groups-write';
 import { keyTools } from '#/service/tools/keys';
 import { mailTools } from '#/service/tools/mail';
+import { mailWriteTools } from '#/service/tools/mail-write';
 import { messageOverrideWriteTools } from '#/service/tools/message-overrides-write';
 import { roleTools } from '#/service/tools/roles';
 import { roleWriteTools } from '#/service/tools/roles-write';
 import { scopeMetadataTool } from '#/service/tools/scope-metadata';
 import { scopeCheckTools } from '#/service/tools/scope-checks';
 import { scopeTools } from '#/service/tools/scopes';
+import { scopeRestoreTools } from '#/service/tools/scopes-restore';
 import { createScopeTool } from '#/service/tools/scopes-write';
 import { sessionTools } from '#/service/tools/sessions';
 import { settingsTools } from '#/service/tools/settings';
@@ -41,16 +45,20 @@ export const TOOLS: readonly RegisteredTool[] = [
   ...consentTools,
   ...termsAcceptanceTools,
   ...domainTools,
+  ...domainWriteTools,
   ...flowTools,
+  ...flowWriteTools,
   ...grantTools,
   ...groupTools,
   ...groupWriteTools,
   ...keyTools,
   ...mailTools,
+  ...mailWriteTools,
   ...messageOverrideWriteTools,
   ...roleTools,
   ...roleWriteTools,
   ...scopeCheckTools,
+  ...scopeRestoreTools,
   ...scopeTools,
   ...sessionTools,
   ...settingsTools,
@@ -118,16 +126,6 @@ const WITHHELD: readonly Entry[] = [
     'access-changing',
   ],
   [
-    `Access-changing: it sends mail that lets a person prove an address, reset a password or act on their account, so a person who reads it may sign in; ${OWNER_APPROVAL}.`,
-    [
-      R('POST', '/subjects/:id/password-reset'),
-      R('POST', '/subjects/:id/verification'),
-      R('POST', '/subjects/:id/actions-email'),
-      R('POST', '/smtp/test'),
-    ],
-    'access-changing',
-  ],
-  [
     `Access-changing: it grants or removes roles, group membership, defaults, scope mappings or client assignments, which decide what a token carries and who may do what; ${OWNER_APPROVAL}.`,
     [
       R('PUT', '/subjects/:id/roles'),
@@ -137,7 +135,6 @@ const WITHHELD: readonly Entry[] = [
       R('PUT', '/roles/:id/default'),
       R('PUT', '/groups/:id/roles'),
       R('PUT', '/groups/:id/default'),
-      R('POST', '/scopes/restore-builtins'),
       R('PUT', '/scopes/:id/roles'),
       R('PUT', '/scopes/:id/mappers'),
       R('PUT', '/scopes/:id/clients/:clientId'),
@@ -150,11 +147,8 @@ const WITHHELD: readonly Entry[] = [
     [
       R('PATCH', ''),
       R('PUT', '/flow/executions'),
-      R('POST', '/flows'),
       R('PUT', '/flows/:id'),
       R('POST', '/flows/:id/make-default'),
-      R('POST', '/domains'),
-      R('POST', '/domains/:id/verify'),
       R('POST', '/domains/:id/activate'),
       R('POST', '/domains/:id/deactivate'),
       'POST /admin/tenants',
@@ -478,10 +472,6 @@ export const UNPLACED_WRITES: readonly string[] = [
   R('PATCH', '/subjects/:id'),
   R('PATCH', '/subjects/:id/profile'),
   R('PUT', '/subjects/:id/required-actions'),
-  R('POST', '/subjects/:id/password-reset'),
-  R('POST', '/subjects/:id/verification'),
-  R('POST', '/subjects/:id/actions-email'),
-  R('POST', '/smtp/test'),
   R('PUT', '/subjects/:id/roles'),
   R('PUT', '/subjects/:id/groups'),
   R('POST', '/roles/:id/composites'),
@@ -489,17 +479,13 @@ export const UNPLACED_WRITES: readonly string[] = [
   R('PUT', '/roles/:id/default'),
   R('PUT', '/groups/:id/roles'),
   R('PUT', '/groups/:id/default'),
-  R('POST', '/scopes/restore-builtins'),
   R('PUT', '/scopes/:id/roles'),
   R('PUT', '/scopes/:id/mappers'),
   R('PUT', '/scopes/:id/clients/:clientId'),
   R('DELETE', '/scopes/:id/clients/:clientId'),
   R('PUT', '/flow/executions'),
-  R('POST', '/flows'),
   R('PUT', '/flows/:id'),
   R('POST', '/flows/:id/make-default'),
-  R('POST', '/domains'),
-  R('POST', '/domains/:id/verify'),
   R('POST', '/domains/:id/activate'),
   R('POST', '/domains/:id/deactivate'),
   R('POST', '/theme/publish'),

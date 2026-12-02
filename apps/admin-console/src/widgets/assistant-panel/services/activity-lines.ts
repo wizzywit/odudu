@@ -66,6 +66,23 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     doing: 'Proposing a client theme draft',
     done: 'Saved a client theme draft',
   },
+  create_domain: { doing: 'Proposing a new domain', done: 'Registered a domain' },
+  verify_domain: { doing: 'Proposing to verify a domain', done: 'Looked up a domain’s record' },
+  send_verification: {
+    doing: 'Proposing a verification email',
+    done: 'Sent a verification email',
+  },
+  send_password_reset: {
+    doing: 'Proposing a password reset email',
+    done: 'Sent a password reset email',
+  },
+  send_actions_email: { doing: 'Proposing an account actions email', done: 'Sent an email' },
+  create_flow: { doing: 'Proposing a new sign-in flow', done: 'Created a sign-in flow' },
+  restore_builtin_scopes: {
+    doing: 'Proposing to restore the built-in scopes',
+    done: 'Restored the built-in scopes',
+  },
+  test_mail_relay: { doing: 'Proposing a test email', done: 'Sent a test email' },
 };
 
 // The tools the assistant runs itself, which the MCP catalogue does not hold.

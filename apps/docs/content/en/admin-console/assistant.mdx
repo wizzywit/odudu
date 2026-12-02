@@ -71,6 +71,12 @@ Approving makes the change as you, with your own access, and the assistant carri
 
 A card appears once for each change, and several changes in one answer are decided one at a time, never together. There is no way to approve ahead of a change or to let the assistant make a kind of change without asking. Reopen the conversation later and each change shows what became of it, approved or not approved, without the field-by-field detail, which the server hands out only while the change waits. Every decision is recorded in the audit trail ([Consent and audit](../concepts/consent-and-audit.mdx)).
 
+### What Act can set up and send
+
+Besides editing the wording and descriptions of the tenant, Act can register a custom domain, look up the DNS record of a domain it registered, create a sign-in flow, restore the built-in scopes the tenant is missing, and send mail. Each is answered on its card like any other change, and none of them goes live by itself: a new domain stays pending until you verify and activate it in the console, and a new flow is not the default until you make it so.
+
+The mail it can send is a link to a person (to verify their address, to choose a new password, or to take them through account actions) and one test message through the tenant's mail relay. The card for a link names the person and the address it goes to, which the server read when the change was proposed, and the link itself is never in the conversation, the card or the audit trail. The test message goes to your own address, which the server reads, and the assistant cannot name another; it needs `view-users` as well as `manage-tenant`, and an administrator of another tenant does not have an address there to send it to. The card for restoring built-in scopes lists the scopes it would create, and if that list has changed by the time you approve it, nothing is made.
+
 ### When the assistant leaves a change to you
 
 Some changes the assistant never makes: ones that would show a secret to the conversation, such as a new client's secret or a person's first password, ones that change who is an administrator, the assistant's own settings, the decision on a card, a whole tenant, and ending every session, which would end the one it runs in. Others it does not make yet. It does not stop at a refusal. It looks up the steps in the console with a tool of its own, `console_howto`, which reads a list the server holds and calls no admin route, and the panel draws what came back under that step.

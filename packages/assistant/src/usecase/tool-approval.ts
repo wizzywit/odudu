@@ -182,7 +182,7 @@ async function propose(
       confirm_with: confirmWith,
       target,
       before,
-      after: afterOf(entry.name, names, call.input),
+      after: afterOf(entry.name, names, call.input, found.data),
       ...(diff === undefined ? {} : { diff }),
     },
   });

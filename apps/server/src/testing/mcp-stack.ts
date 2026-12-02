@@ -79,7 +79,10 @@ function unknownTool(name: string): ToolResult {
   return refusalOf(`Tool ${name} not found`, -32602);
 }
 
-export async function startMcpStack(): Promise<McpStack> {
+// What a test may swap in the app it builds, beside the defaults every stack has.
+export type StackOptions = Pick<Parameters<typeof buildApp>[0], 'resolveTxt' | 'deploymentSmtp'>;
+
+export async function startMcpStack(options: StackOptions = {}): Promise<McpStack> {
   const container: TestDatabase = await startTestDatabase();
   const owner = createDatabase(container.adminUrl);
   await runMigrations(owner.db, MIGRATIONS_DIR);
@@ -98,6 +101,7 @@ export async function startMcpStack(): Promise<McpStack> {
     publicBaseUrl: BASE,
     throttle: { limit: 100_000, windowSeconds: 60 },
     hostState: (host) => hostState(owner.db, host, new Date()),
+    ...options,
   });
   const adminSeen: string[] = [];
   app.addHook('onRequest', (request, _reply, done) => {

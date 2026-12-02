@@ -79,6 +79,15 @@ describe('the precondition and the key of a write', () => {
   });
 });
 
+describe('a POST the admin API refuses a key on', () => {
+  it('is sent with none when the call says so, and never with one', () => {
+    expect(idempotencyKeyOf(spec('POST', { unkeyed: true }))).toBeUndefined();
+    expect(() => idempotencyKeyOf(spec('POST', { unkeyed: true, idempotencyKey: 'k' }))).toThrow(
+      /key/u,
+    );
+  });
+});
+
 describe('a body read as JSON', () => {
   it.each([
     'application/json',

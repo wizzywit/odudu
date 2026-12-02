@@ -76,10 +76,15 @@ export function createOnlyOf(req: AdminRequestSpec): boolean {
 }
 
 // The key a POST is sent with, so that a retry of it makes one thing and not
-// two. A POST names one and no other method does.
+// two. A POST names one and no other method does, but for a POST the admin API
+// refuses a key on, which names none.
 export function idempotencyKeyOf(req: AdminRequestSpec): string | undefined {
   if (req.method !== 'POST') {
     if (req.idempotencyKey !== undefined) throw new Error('only a POST carries an idempotency key');
+    return undefined;
+  }
+  if (req.unkeyed === true) {
+    if (req.idempotencyKey !== undefined) throw new Error('a call sent without a key names none');
     return undefined;
   }
   if (req.idempotencyKey === undefined || !IDEMPOTENCY_KEY_PATTERN.test(req.idempotencyKey)) {

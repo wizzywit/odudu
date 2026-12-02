@@ -12,7 +12,7 @@ export const ASK_MODE_DENIAL =
 /**
  * Whether a tool call runs by itself, is refused, or waits for the person.
  * Reads run in either mode. A write waits in Act mode and is refused in Ask
- * mode; one that is not among the twelve the assistant may propose is refused
+ * mode; one that is not among the writes the assistant may propose is refused
  * whatever the mode, though it is never offered to the model.
  */
 export function approvalPolicy(input: {

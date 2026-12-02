@@ -38,6 +38,14 @@ export const WRITE_TOOLS: ReadonlySet<string> = new Set([
   'clear_message_override',
   'update_theme_draft',
   'update_client_theme_draft',
+  'create_domain',
+  'verify_domain',
+  'send_verification',
+  'send_password_reset',
+  'send_actions_email',
+  'create_flow',
+  'restore_builtin_scopes',
+  'test_mail_relay',
 ]);
 
 function valueText(value: string | number | boolean | null | undefined): string {

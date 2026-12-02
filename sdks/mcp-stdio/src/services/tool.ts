@@ -27,6 +27,9 @@ export interface AdminRequestSpec {
   // A GET made with the access of the write that follows it.
   readonly asWriter?: true;
   readonly idempotencyKey?: string;
+  // A POST the admin API refuses an `Idempotency-Key` on, because it waits on
+  // another server: it is sent with none.
+  readonly unkeyed?: true;
   readonly bodyCap?: number;
 }
 

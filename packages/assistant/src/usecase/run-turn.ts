@@ -59,7 +59,7 @@ export interface RunTurnDeps {
   readonly tools: readonly RegisteredTool[];
   // The conversation's mode; Ask when absent.
   readonly mode?: ConversationMode;
-  // Present, the twelve changes are offered beside the reads, and each waits for
+  // Present, the changes the assistant may propose are offered beside the reads, and each waits for
   // the person; absent, a turn reads only.
   readonly approvals?: TurnApprovals;
   // What the server knows of a target, which decides whether a change that asks
