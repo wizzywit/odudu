@@ -16,12 +16,14 @@ export interface AgentWriteRoute {
   readonly fields: readonly string[];
 }
 
-// Reads an agent never gets, though a GET. The first three each return a whole
-// tenant, or bytes, in one call. The rest are personal data, the agents and
-// approvals the tenant runs, and the assistant's own status, settings,
-// conversations and activity, which the MCP tool catalogue withholds (`NOT_TOOLS`, kinds `denied` and `sensitive`): a
-// tool's absence binds nobody who holds the bearer, so the door refuses them
-// too, and the coverage test holds the two lists to each other.
+// Reads an agent never gets: a whole tenant or bytes in one call, personal data,
+// the agents and approvals the tenant runs, and the assistant's own records. A
+// tool's absence binds nobody who holds the bearer, so the door refuses them too
+// (`NOT_TOOLS` kinds `denied` and `sensitive`; the coverage test ties the lists).
+// The token, credential and SMTP reads are not here: their MCP tools mask the
+// credential id and the relay login, a property of the tools and no guarantee of
+// this door. An agent calling the admin API directly sees the raw route output,
+// which holds no secret.
 export const AGENT_DENIED_READS: readonly string[] = [
   'GET /admin/tenants/:tenant/export',
   'GET /admin/tenants/:tenant/audit/export',

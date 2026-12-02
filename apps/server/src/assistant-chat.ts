@@ -2,6 +2,7 @@ import {
   conversationGrantId,
   assistantTools,
   createChat,
+  offeredTo,
   toolsFor,
   deriveApprovalSecret,
   deriveDigestKey,
@@ -201,12 +202,16 @@ const RUN_REFUSED_HINT =
   'the agent layer refused the run: if the console client lists delegated_actors it must ' +
   'include odudu-assistant, otherwise a limit on live instances or children was reached';
 
-// A read the model is allowed to call by name: one of the tools it was offered,
-// so a tool left out of its set cannot be reached by guessing the name.
-export function readToolOffered(caller: ChatCaller, name: string) {
-  return assistantTools(toolsFor(TOOLS, caller, isSystemTenantId(caller.tenantId))).find(
-    (entry) => entry.name === name,
-  );
+// A read the model is allowed to call by name: one of the tools it was offered
+// this person, so a tool left out of its set, or the audit reads for someone
+// without `view-audit`, cannot be reached by guessing the name.
+export function readToolOffered(
+  caller: ChatCaller,
+  name: string,
+  held: ReadonlySet<string> | null,
+) {
+  const set = assistantTools(toolsFor(TOOLS, caller, isSystemTenantId(caller.tenantId)));
+  return offeredTo(set, held).find((entry) => entry.name === name);
 }
 
 // The read-only runner of a conversation: its own grant, `mcp:read`, no writes.
@@ -231,8 +236,10 @@ export function toolRunner(
   // Once a call's row could not be written, the turn's later calls are refused
   // before they run, so at most one read goes unrecorded in a turn.
   let unrecorded: ToolResult | undefined;
+  let capabilities: Promise<ReadonlySet<string>> | undefined;
   return async (accessToken: string, name: string, input: unknown) => {
-    const tool = readToolOffered(caller, name);
+    capabilities ??= ownerCapabilitiesOf(parts, caller);
+    const tool = readToolOffered(caller, name, await capabilities);
     if (tool === undefined) throw new Error('not an assistant tool');
     if (unrecorded !== undefined) return unrecorded;
     const who = await identityOf();

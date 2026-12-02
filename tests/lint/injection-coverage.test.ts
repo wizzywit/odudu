@@ -35,8 +35,9 @@ describe('the injection coverage of the read tools', () => {
   it('names the tool in the integration suite for every planted entry', () => {
     for (const [name, entry] of Object.entries(INJECTION_COVERAGE)) {
       if (entry.coverage !== 'planted') continue;
+      // A call, `tool: 'name'` or `run('name', …)`, not a name in a list of strings.
       expect(SUITE_TEXT, `${name} is planted but the suite never calls it`).toMatch(
-        new RegExp(`['"\`]${name}['"\`]`, 'u'),
+        new RegExp(`(?:tool:\\s*|\\(\\s*)['"\`]${name}['"\`]`, 'u'),
       );
     }
   });

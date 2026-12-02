@@ -120,6 +120,7 @@ function harness(): Harness {
     transact: (tenantId, fn) => withTenant(app.db, tenantId, fn),
     model: () => answering('You have two clients.'),
     tools: TOOLS,
+    isSystemTenant: () => true,
     turn: () => ({
       mintToken: () => Promise.resolve({ accessToken: 'token' }),
       callTool: () => Promise.reject(new Error('no tool is called here')),
@@ -512,6 +513,7 @@ describe('deleting a conversation', () => {
       transact: (tenantId, fn) => withTenant(app.db, tenantId, fn),
       model: () => answering('x'),
       tools: TOOLS,
+      isSystemTenant: () => true,
       turn: () => ({
         mintToken: () => Promise.resolve({ accessToken: 't' }),
         callTool: () => Promise.reject(new Error('none')),

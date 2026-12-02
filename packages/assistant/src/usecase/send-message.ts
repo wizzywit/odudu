@@ -92,7 +92,7 @@ interface Head {
 // stricter of the two applies; the limits stay the caller's tenant's, which pays.
 async function offeredToCaller(deps: ChatDeps, caller: ChatCaller) {
   const held = await deps.ownerCapabilities?.(caller);
-  const inSystemTenant = deps.isSystemTenant?.(caller.tenantId) ?? true;
+  const inSystemTenant = deps.isSystemTenant(caller.tenantId);
   return offeredTo(toolsFor(deps.tools, caller, inSystemTenant), held ?? null);
 }
 

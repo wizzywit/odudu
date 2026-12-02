@@ -28,7 +28,11 @@ export const INJECTION_COVERAGE: Readonly<Record<string, InjectionCoverage>> = {
     reason:
       'Colours and a logo description derived from the published theme, whose text get_theme and get_client_theme plant; the label test poisons this answer too.',
   },
-  get_client_theme: { coverage: 'planted' },
+  get_client_theme: {
+    coverage: 'unit-only',
+    reason:
+      'The same theme body that get_theme plants, read for one client; the suite only reads it for an etag.',
+  },
   get_client_theme_preview_info: {
     coverage: 'unit-only',
     reason: 'Codes from a closed set the server writes, never a tenant’s words.',
@@ -43,7 +47,10 @@ export const INJECTION_COVERAGE: Readonly<Record<string, InjectionCoverage>> = {
     coverage: 'unit-only',
     reason: 'Authenticator names from the closed set the flow schema accepts.',
   },
-  get_group: { coverage: 'planted' },
+  get_group: {
+    coverage: 'unit-only',
+    reason: 'The same columns that list_groups plants; the suite reads this one only for an etag.',
+  },
   get_group_roles: {
     coverage: 'unit-only',
     reason:
@@ -60,7 +67,10 @@ export const INJECTION_COVERAGE: Readonly<Record<string, InjectionCoverage>> = {
       'The English wording the server ships, which no tenant writes; overrides are planted under list_message_overrides.',
   },
   get_passkey_impact: { coverage: 'no-free-text' },
-  get_role: { coverage: 'planted' },
+  get_role: {
+    coverage: 'unit-only',
+    reason: 'The same columns that list_roles plants; the suite reads this one only for an etag.',
+  },
   get_role_composites: {
     coverage: 'unit-only',
     reason:

@@ -160,6 +160,7 @@ function chatOver(
     transact: (tenantId, fn) => withTenant(app.db, tenantId, fn),
     model: () => model,
     tools: TOOLS,
+    isSystemTenant: () => true,
     turn: (_caller, _conversation, turnId) => {
       turnIds.push(turnId);
       return { mintToken, callTool };
