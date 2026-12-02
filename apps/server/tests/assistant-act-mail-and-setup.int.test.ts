@@ -110,7 +110,7 @@ function recordingApp(): Pick<FastifyInstance, 'inject'> {
   const inject = ((options: InjectOptions) => {
     seen.push({
       method: String(options.method),
-      url: typeof options.url === 'string' ? options.url : options.url.pathname,
+      url: typeof options.url === 'string' ? options.url : (options.url?.pathname ?? ''),
       payload: typeof options.payload === 'string' ? JSON.parse(options.payload) : undefined,
     });
     return s().app.inject(options);

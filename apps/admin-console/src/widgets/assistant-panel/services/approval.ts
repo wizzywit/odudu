@@ -1,4 +1,5 @@
 import type { StepState } from '#/widgets/assistant-panel/types/chat';
+import { WRITE_TOOLS } from '#/widgets/assistant-panel/services/writeTools';
 import type { GatewayFailure } from '#/shared/lib/services/result';
 import {
   PANEL_WORDING,
@@ -22,31 +23,6 @@ import type {
 } from '#/widgets/assistant-panel/types/approvals';
 
 type Fields = ApprovalCard['before'];
-
-// The changes the assistant can propose, by tool, so a step that finished or was
-// refused can be told apart from a read. A test holds this to the server's list.
-export const WRITE_TOOLS: ReadonlySet<string> = new Set([
-  'update_client_metadata',
-  'update_scope_metadata',
-  'update_role_description',
-  'update_group_description',
-  'create_role',
-  'create_group',
-  'create_scope',
-  'update_tenant_text_settings',
-  'set_message_override',
-  'clear_message_override',
-  'update_theme_draft',
-  'update_client_theme_draft',
-  'create_domain',
-  'verify_domain',
-  'send_verification',
-  'send_password_reset',
-  'send_actions_email',
-  'create_flow',
-  'restore_builtin_scopes',
-  'test_mail_relay',
-]);
 
 function valueText(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined || value === '') return PANEL_WORDING.valueEmpty;
