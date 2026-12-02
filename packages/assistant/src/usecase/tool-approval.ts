@@ -15,6 +15,8 @@ import {
   oversizeBefore,
   oversizeField,
   readStepOf,
+  followStepOf,
+  refusalOf,
   removesTarget,
   targetKindOf,
   targetOf,
@@ -112,7 +114,13 @@ export async function readTarget(
     const data = result.structuredContent.data;
     cursor = cursorOf(tool, result.structuredContent);
     if (cursor === undefined) {
-      return { kind: 'data', data: rows.length === 0 ? data : [...rows, ...asRows(data)] };
+      const whole = rows.length === 0 ? data : [...rows, ...asRows(data)];
+      const next = followStepOf(tool, whole);
+      if (next === undefined) return { kind: 'data', data: whole };
+      const followed = await deps.read(next.tool, next.args, deps.signal);
+      const failure = readFailure(followed);
+      if (failure !== null) return { kind: failure };
+      return { kind: 'data', data: followed.structuredContent.data };
     }
     if (!Array.isArray(data)) return { kind: 'unreadable' };
     rows.push(...asRows(data));
@@ -153,6 +161,8 @@ async function propose(
   const found = await readTarget(deps, entry.name, call.input);
   if (found.kind === 'missing') return { type: 'denied', reason: MISSING_DENIAL };
   if (found.kind === 'unreadable') return { type: 'denied', reason: UNREADABLE_DENIAL };
+  const refusal = refusalOf(entry.name, found.data);
+  if (refusal !== null) return { type: 'denied', reason: refusal };
   const before = beforeOf(entry.name, names, call.input, found.data);
   const denial = beforeDenial({
     before,

@@ -10,6 +10,9 @@ import {
   cursorOf,
   diffMoved,
   diffOf,
+  factsMoved,
+  followStepOf,
+  refusalOf,
   readStepOf,
   removesTarget,
   replacesState,
@@ -59,6 +62,7 @@ describe('the writes the assistant may propose', () => {
       send_password_reset: { idempotency_key: 'k', id: ID },
       send_actions_email: { idempotency_key: 'k', id: ID, actions: ['update-password'] },
       restore_builtin_scopes: { idempotency_key: 'k' },
+      test_mail_relay: {},
     };
     for (const [name, input] of Object.entries(inputs)) {
       const step = readStepOf(name, input);
@@ -149,6 +153,14 @@ describe('the card of a change', () => {
   });
 });
 
+const REREAD = [
+  'restore_builtin_scopes',
+  'send_verification',
+  'send_password_reset',
+  'send_actions_email',
+  'test_mail_relay',
+];
+
 describe('the tier of every write', () => {
   it('is declared by every plan, and a tier C plan declares the text to type', () => {
     for (const [name, plan] of Object.entries(WRITE_PLANS)) {
@@ -185,7 +197,7 @@ describe('the tier of every write', () => {
   it('marks as replacing every write that is a PUT, and the restore whose card names what it creates', () => {
     for (const tool of TOOLS.filter((candidate) => candidate.access === 'write')) {
       expect(replacesState(tool.name), tool.name).toBe(
-        tool.routeKey.startsWith('PUT ') || tool.name === 'restore_builtin_scopes',
+        tool.routeKey.startsWith('PUT ') || REREAD.includes(tool.name),
       );
     }
   });
@@ -231,7 +243,7 @@ describe('the cards of the mail, domain, flow and scope writes', () => {
       actions: '["update-password"]',
       sends_to: 'ada@example.com',
     });
-    expect(afterOf('test_mail_relay', [], {})).toEqual({ sends_to: 'your own address' });
+    expect(afterOf('test_mail_relay', [], {}, PERSON)).toEqual({ sends_to: 'ada@example.com' });
     const domain = {
       host: 'a.example.com',
       dns_record: { name: '_odudu.a.example.com', value: 'x' },
@@ -244,8 +256,46 @@ describe('the cards of the mail, domain, flow and scope writes', () => {
     });
   });
 
+  it('shows no before for a mail, so no field of the call reads as null beside a value', () => {
+    const input = { id: ID, actions: ['update-password'], client_id: 'app' };
+    const names = ['actions', 'client_id'];
+    expect(beforeOf('send_actions_email', names, input, PERSON)).toEqual({});
+    expect(beforeOf('test_mail_relay', [], {}, PERSON)).toEqual({});
+  });
+
+  it('refuses a mail for a person with no address, and a test message with none of the administrator’s own', () => {
+    for (const tool of ['send_verification', 'send_password_reset', 'send_actions_email']) {
+      expect(refusalOf(tool, { ...PERSON, email: null })).toMatch(/no email address/u);
+      expect(refusalOf(tool, PERSON)).toBeNull();
+    }
+    expect(refusalOf('test_mail_relay', { ...PERSON, email: '' })).toMatch(/administrator/u);
+    expect(refusalOf('test_mail_relay', PERSON)).toBeNull();
+  });
+
+  it('follows the administrator’s own id to the record the address is read from', () => {
+    expect(followStepOf('test_mail_relay', { subjectId: ID })).toEqual({
+      tool: 'get_subject',
+      args: { id: ID },
+    });
+    expect(followStepOf('test_mail_relay', {})).toBeUndefined();
+    expect(followStepOf('send_verification', PERSON)).toBeUndefined();
+  });
+
+  it('is moved when the address a mail goes to is no longer the one the card showed', () => {
+    const stored = { sends_to: 'ada@example.com' };
+    expect(factsMoved('send_password_reset', { id: ID }, stored, PERSON)).toBe(false);
+    expect(
+      factsMoved('send_password_reset', { id: ID }, stored, {
+        ...PERSON,
+        email: 'eve@example.com',
+      }),
+    ).toBe(true);
+    expect(factsMoved('test_mail_relay', {}, stored, { ...PERSON, email: null })).toBe(true);
+    expect(factsMoved('create_flow', {}, null, {})).toBe(false);
+  });
+
   it('shows what a create sets and reads nothing before it', () => {
-    for (const tool of ['create_domain', 'create_flow', 'test_mail_relay']) {
+    for (const tool of ['create_domain', 'create_flow']) {
       expect(readStepOf(tool, {}), tool).toBeUndefined();
       expect(beforeOf(tool, [], {}, undefined), tool).toBeNull();
     }

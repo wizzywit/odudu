@@ -239,14 +239,18 @@ export function replayConversationOf(row: ActivityConversationRow): Replay['conv
   };
 }
 
-export function replayApprovalOf(row: ApprovalRow, text: boolean): ReplayApproval {
+export function replayApprovalOf(
+  row: ApprovalRow,
+  text: boolean,
+  mask: (text: string) => string = (said) => said,
+): ReplayApproval {
   const card = cardWords.safeParse(row.card);
   return {
     id: row.id,
     tool_call_id: row.toolCallId,
     tool: row.tool,
     title: card.success ? card.data.title : null,
-    target: card.success && text ? targetText(card.data.target) : null,
+    target: card.success && text ? mask(targetText(card.data.target)) : null,
     state: row.state as ReplayApproval['state'],
     decided_at: row.decidedAt?.toISOString() ?? null,
   };

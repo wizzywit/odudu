@@ -1,6 +1,12 @@
 import type { RegisteredTool } from '@odudu/mcp';
 import type { CardBody } from '#/repository/approvals';
-import { changedFields, diffMoved, replacesState, stateMoved } from '#/service/approval-card';
+import {
+  changedFields,
+  diffMoved,
+  factsMoved,
+  replacesState,
+  stateMoved,
+} from '#/service/approval-card';
 import { readTarget, tierFor, type PolicyDeps } from '#/usecase/tool-approval';
 
 /**
@@ -13,7 +19,7 @@ import { readTarget, tierFor, type PolicyDeps } from '#/usecase/tool-approval';
 export async function movedSinceCard(
   entry: RegisteredTool,
   input: unknown,
-  card: Pick<CardBody, 'before' | 'diff'>,
+  card: Pick<CardBody, 'before' | 'diff'> & { readonly after?: CardBody['after'] },
   deps: Pick<PolicyDeps, 'read' | 'signal'>,
 ): Promise<boolean> {
   if (!replacesState(entry.name)) return false;
@@ -21,7 +27,8 @@ export async function movedSinceCard(
   if (found.kind !== 'data') return true;
   return (
     stateMoved(entry.name, changedFields(entry, input), input, card.before, found.data) ||
-    diffMoved(entry.name, input, card.diff, found.data)
+    diffMoved(entry.name, input, card.diff, found.data) ||
+    factsMoved(entry.name, input, card.after ?? null, found.data)
   );
 }
 

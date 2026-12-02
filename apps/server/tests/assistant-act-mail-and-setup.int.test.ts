@@ -622,3 +622,87 @@ describe('test_mail_relay', () => {
     expect(seen.some((entry) => entry.url === `/admin/tenants/${w.name}/smtp/test`)).toBe(false);
   }, 60_000);
 });
+
+async function setEmail(w: World, subjectId: string, email: string | null): Promise<void> {
+  await s().owner.db.execute(
+    sql`update users set email = ${email} where tenant_id = ${w.tenantId} and subject_id = ${subjectId}`,
+  );
+}
+
+describe('the address a mail goes to', () => {
+  const MAILS = [
+    ['send_verification', {}],
+    ['send_password_reset', {}],
+    ['send_actions_email', { actions: ['configure-totp'] }],
+  ] as const;
+
+  it.each(MAILS)(
+    '%s: the card names it, and shows no before beside the call',
+    async (tool, extra) => {
+      const w = await consoleWorld(s().appDb, BASE, CAPABILITIES);
+      await allowReset(w);
+      const id = await person(w);
+      const made = await proposed(w, tool, { idempotency_key: 'k-card', id, ...extra });
+      expect(made.card?.target).toMatchObject({ type: 'person', name: PERSON_EMAIL });
+      expect(made.card?.after).toMatchObject({ sends_to: PERSON_EMAIL });
+      expect(made.card?.before).toEqual({});
+    },
+    60_000,
+  );
+
+  it.each(MAILS)(
+    '%s: is not proposed for a person with no address',
+    async (tool, extra) => {
+      const w = await consoleWorld(s().appDb, BASE, CAPABILITIES);
+      await allowReset(w);
+      const id = await person(w, null);
+      const made = await proposed(w, tool, { idempotency_key: 'k-none', id, ...extra });
+      expect(made.card).toBeUndefined();
+      expect(made.stream).toContain('has no email address on record');
+      expect(await approvalStates(w)).toEqual([]);
+    },
+    60_000,
+  );
+
+  it.each(MAILS)(
+    '%s: sends nothing when the address changed after the card',
+    async (tool, extra) => {
+      const w = await consoleWorld(s().appDb, BASE, CAPABILITIES);
+      await allowReset(w);
+      const id = await person(w);
+      const made = await proposed(w, tool, { idempotency_key: 'k-moved', id, ...extra });
+      await setEmail(w, id, 'eve@example.test');
+      await approveAndRun(made);
+      expect(await outbox(w)).toEqual([]);
+      const spent = await audit(w, 'agent.tool_call');
+      expect(spent.filter((row) => row.tool === tool)).toEqual([]);
+      expect((await audit(w, 'assistant.approval')).at(-1)).toMatchObject({ state: 'not_run' });
+    },
+    60_000,
+  );
+
+  it('test_mail_relay: the card names the administrator’s own address, and a change of it stops the send', async () => {
+    const w = await consoleWorld(s().appDb, BASE, CAPABILITIES);
+    await giveOwnerAnAddress(w);
+    const made = await proposed(w, 'test_mail_relay', {});
+    expect(made.card?.after).toMatchObject({ sends_to: OWNER_EMAIL });
+    await setEmail(w, w.subjectId, 'new-owner@example.test');
+    await approveAndRun(made);
+    expect(seen.some((entry) => entry.url === `/admin/tenants/${w.name}/smtp/test`)).toBe(false);
+  }, 60_000);
+
+  it('test_mail_relay: is not proposed when the administrator has no address', async () => {
+    const w = await consoleWorld(s().appDb, BASE, CAPABILITIES);
+    await withTenant(s().appDb.db, w.tenantId, (tx) =>
+      userRepository(tx).create({
+        subjectId: w.subjectId,
+        tenantId: w.tenantId,
+        username: 'no-address',
+        email: null,
+      }),
+    );
+    const made = await proposed(w, 'test_mail_relay', {});
+    expect(made.card).toBeUndefined();
+    expect(made.stream).toContain('has no email address on record');
+  }, 60_000);
+});

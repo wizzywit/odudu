@@ -70,6 +70,12 @@ type Plan = Tiering & {
   // What the server knows that the person should see beside the call's own
   // fields, from the read when there is one.
   readonly facts?: (input: Input, data: unknown) => CardFields;
+  // The read is context for `facts` alone: the card's before shows nothing of it.
+  readonly contextOnly?: true;
+  // A second read made from the first one's answer, for a target the call does not name.
+  readonly then?: (data: unknown) => ReadStep | undefined;
+  // Why the call is not proposed for what the read found, or null.
+  readonly refuseWhen?: (data: unknown) => string | null;
   // What the card calls the target, from the read, where it has no `name`.
   readonly named?: (data: unknown) => string | undefined;
   // The fields of the read that the call's fields are compared with.
@@ -129,6 +135,13 @@ const missingBuiltins = (data: unknown): Names => {
   });
 };
 
+export const NO_ADDRESS =
+  'This person has no email address on record, so no mail can be sent and it was not proposed. ' +
+  'Say so, and that an address can be added to their record in the console.';
+export const NO_OWN_ADDRESS =
+  'The signed-in administrator has no email address on record, so the test message was not ' +
+  'proposed. Say so, and that they can add an address to their own record in the console.';
+
 const mailLink = (title: string): Plan => ({
   tier: 'A',
   kind: 'subject',
@@ -137,7 +150,10 @@ const mailLink = (title: string): Plan => ({
   idFrom: idOf,
   read: byId('get_subject'),
   named: personOf,
+  contextOnly: true,
+  replaces: true,
   facts: (_input, data) => ({ sends_to: textOf(asRecord(data)?.email) ?? null }),
+  refuseWhen: (data) => (textOf(asRecord(data)?.email) === undefined ? NO_ADDRESS : null),
 });
 
 const OVERRIDE_PAGE = 200;
@@ -259,7 +275,15 @@ export const WRITE_PLANS: Readonly<Record<string, Plan>> = {
     tier: 'A',
     title: 'Send one test message through the mail relay to your own address',
     target: 'mail relay',
-    facts: () => ({ sends_to: 'your own address' }),
+    contextOnly: true,
+    replaces: true,
+    read: { tool: 'whoami', args: () => ({}) },
+    then: (data) => {
+      const id = textOf(asRecord(data)?.subjectId);
+      return id === undefined ? undefined : { tool: 'get_subject', args: { id } };
+    },
+    facts: (_input, data) => ({ sends_to: textOf(asRecord(data)?.email) ?? null }),
+    refuseWhen: (data) => (textOf(asRecord(data)?.email) === undefined ? NO_OWN_ADDRESS : null),
   },
 };
 
@@ -344,6 +368,7 @@ export function beforeOf(
 ): CardFields | null | undefined {
   const plan = planOf(tool);
   if (plan.read === undefined) return null;
+  if (plan.contextOnly === true) return {};
   const args = asRecord(input) ?? {};
   const source = plan.pick === undefined ? data : plan.pick(data, names, args);
   if (source === null) return null;
@@ -415,6 +440,28 @@ export function confirmTextOf(
 ): string | null {
   const plan = planOf(tool);
   return plan.tier === 'C' ? plan.confirmWith(asRecord(input) ?? {}, before) : null;
+}
+
+/** The read that follows the first one, for a target found from its answer. */
+export function followStepOf(tool: string, data: unknown): ReadStep | undefined {
+  return planOf(tool).then?.(data);
+}
+
+/** Why the call is not proposed for what was read, or null. */
+export function refusalOf(tool: string, data: unknown): string | null {
+  return planOf(tool).refuseWhen?.(data) ?? null;
+}
+
+/** Whether what the card says the server knows (where a mail goes) reads differently now. */
+export function factsMoved(
+  tool: string,
+  input: unknown,
+  stored: CardFields | null,
+  data: unknown,
+): boolean {
+  const facts = planOf(tool).facts?.(asRecord(input) ?? {}, data);
+  if (facts === undefined) return false;
+  return Object.entries(facts).some(([name, value]) => stored?.[name] !== value);
 }
 
 /** Whether the tool replaces state the card read and so reads it again when the approval is spent. */
