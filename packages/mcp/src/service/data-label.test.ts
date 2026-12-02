@@ -28,7 +28,21 @@ const UNPAGED = [
   'list_client_theme_versions',
 ];
 
+// The writes only the console assistant makes take arguments of their own.
+const ASSISTANT_INPUTS: Record<string, Record<string, unknown>> = {
+  create_domain: { idempotency_key: 'create-1', host: 'login.example.com' },
+  create_flow: { idempotency_key: 'create-1', name: 'x', steps: [] },
+  restore_builtin_scopes: { idempotency_key: 'create-1' },
+  send_verification: { idempotency_key: 'create-1', id: UUID },
+  send_password_reset: { idempotency_key: 'create-1', id: UUID },
+  send_actions_email: { idempotency_key: 'create-1', id: UUID, actions: ['update-password'] },
+  verify_domain: { id: UUID },
+  test_mail_relay: {},
+};
+
 function inputFor(tool: RegisteredTool): Record<string, unknown> {
+  const own = ASSISTANT_INPUTS[tool.name];
+  if (own !== undefined) return own;
   if (tool.spends === 'create') return { idempotency_key: 'create-1', name: 'x' };
   if (tool.routeKey.includes(':locale')) {
     const named = { locale: 'en', key: 'login.title' };
@@ -104,10 +118,42 @@ function answer(body: unknown, status = 200): ReturnType<typeof respondingWith> 
   };
 }
 
+// The test message goes to the administrator's own address, which the tool reads
+// from the admin API first: those two reads are answered as they would be.
+function answerFor(tool: RegisteredTool, body: unknown, status = 200): ReturnType<typeof answer> {
+  if (tool.name !== 'test_mail_relay' || status !== 200) return answer(body, status);
+  const whoami = {
+    subjectId: UUID,
+    issuerTenantId: UUID,
+    issuerTenantName: 't',
+    capabilities: [],
+    crossTenant: false,
+  };
+  const subject = {
+    id: UUID,
+    type: 'user',
+    username: 'ada',
+    email: 'ada@example.com',
+    enabled: true,
+    created_at: '2026-01-01T00:00:00.000Z',
+  };
+  return {
+    requests: [],
+    call: (request) => {
+      const found = request.pattern.endsWith('/whoami')
+        ? whoami
+        : request.pattern.endsWith('/subjects/:id')
+          ? subject
+          : body;
+      return Promise.resolve({ status, headers: { etag: ETAG }, body: found });
+    },
+  };
+}
+
 describe('the label on text a model reads', () => {
   it('covers every tool of the catalogue, the writes among them', () => {
     expect(TOOLS.length).toBeGreaterThanOrEqual(75);
-    expect(TOOLS.filter((tool) => tool.access === 'write')).toHaveLength(12);
+    expect(TOOLS.filter((tool) => tool.access === 'write')).toHaveLength(20);
     const names = TOOLS.map((tool) => tool.name);
     expect(names).toContain('list_tenants');
     expect(names).toContain('count_tenants');
@@ -146,7 +192,7 @@ describe('the label on text a model reads', () => {
       'keeps poisoned text %i under data, as one text part that says the same',
       async (_i, poison) => {
         const body = poisoned(tool, poison);
-        const result = await callTool(tool, answer(body), inputFor(tool));
+        const result = await callTool(tool, answerFor(tool, body), inputFor(tool));
         expect(result.isError).toBe(false);
         const content = result.structuredContent;
         expect(Object.keys(content).every((key) => RESULT_KEYS.includes(key))).toBe(true);
@@ -184,7 +230,7 @@ describe('the label on text a model reads', () => {
           detail: poison.repeat(5),
           errors: [{ path: poison, message: poison }],
         };
-        const result = await callTool(tool, answer(refusal, 403), inputFor(tool));
+        const result = await callTool(tool, answerFor(tool, refusal, 403), inputFor(tool));
         expect(result.isError).toBe(true);
         expect(Object.keys(result.structuredContent)).toEqual(['error']);
         const error = result.structuredContent.error as Record<string, unknown>;

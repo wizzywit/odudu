@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventRow, StepRow, TurnRow } from '#/service/activity-rows';
 import { decodePosition, encodePosition } from '#/service/activity-position';
-import { askedTextOf, stopReasonOf, whyStoppedOf } from '#/service/activity-view';
+import { askedTextOf, replayApprovalOf, stopReasonOf, whyStoppedOf } from '#/service/activity-view';
 import { retentionCutoff } from '#/service/retention';
 
 const AT = new Date('2026-11-01T10:00:00Z');
@@ -119,5 +119,23 @@ describe('a list position', () => {
 describe('the retention cutoff', () => {
   it('is the window before now', () => {
     expect(retentionCutoff(AT, 30).toISOString()).toBe('2026-10-02T10:00:00.000Z');
+  });
+});
+
+describe('the target of an approval in a replay', () => {
+  const row = {
+    id: 'a',
+    toolCallId: 'c',
+    tool: 'send_password_reset',
+    state: 'consumed',
+    decidedAt: null,
+    card: { title: 'Mail', target: { type: 'person', id: 'i', name: 'ada@example.com' } },
+  } as unknown as Parameters<typeof replayApprovalOf>[0];
+
+  it('goes through the mask the tenant chose, and is withheld with the text', () => {
+    expect(replayApprovalOf(row, true, (said) => said.replace('ada', 'a***')).target).toBe(
+      'person a***@example.com',
+    );
+    expect(replayApprovalOf(row, false).target).toBeNull();
   });
 });

@@ -64,3 +64,59 @@ describe('the writes the door admits to the assistant alone', () => {
     expect(scopeAdmits([MCP_READ_SCOPE], probe, false, routes)).toBe(false);
   });
 });
+
+describe('the assistant’s own list', () => {
+  const routeOf = (entry: AgentWriteRoute) => {
+    const found = ADMIN_ROUTES.find(
+      (candidate) => candidate.method === entry.method && candidate.pattern === entry.pattern,
+    );
+    if (found === undefined) throw new Error(`no admin route ${entry.pattern}`);
+    return found;
+  };
+  const routes = agentWriteRoutes(assistant);
+
+  it('names only routes that exist, each once', () => {
+    const keys = ASSISTANT_WRITE_ROUTES.map((entry) => `${entry.method} ${entry.pattern}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const entry of ASSISTANT_WRITE_ROUTES) expect(routeOf(entry).method).toBe(entry.method);
+  });
+
+  it('refuses every one of them to an outside agent holding mcp:write', () => {
+    for (const entry of ASSISTANT_WRITE_ROUTES) {
+      expect(scopeAdmits([MCP_WRITE_SCOPE], routeOf(entry), false, AGENT_WRITE_ROUTES)).toBe(false);
+      expect(scopeAdmits([MCP_WRITE_SCOPE], routeOf(entry), false, routes)).toBe(true);
+    }
+  });
+
+  it('admits a missing body only where the route reads none or every member is optional', () => {
+    const open = ASSISTANT_WRITE_ROUTES.filter((entry) => entry.bodyOptional === true).map(
+      (entry) => entry.pattern.replace('/admin/tenants/:tenant', ''),
+    );
+    expect(open.sort()).toEqual([
+      '/domains/:id/verify',
+      '/scopes/restore-builtins',
+      '/subjects/:id/password-reset',
+      '/subjects/:id/verification',
+    ]);
+    for (const entry of ASSISTANT_WRITE_ROUTES) {
+      expect(agentBodyAdmitted(routeOf(entry), undefined, routes), entry.pattern).toBe(
+        entry.bodyOptional === true,
+      );
+    }
+  });
+
+  it('holds every body to the members the entry names', () => {
+    for (const entry of ASSISTANT_WRITE_ROUTES) {
+      const body = Object.fromEntries(entry.fields.map((field) => [field, 'x']));
+      expect(agentBodyAdmitted(routeOf(entry), body, routes), entry.pattern).toBe(true);
+      expect(agentBodyAdmitted(routeOf(entry), { ...body, enabled: true }, routes)).toBe(false);
+      expect(agentBodyAdmitted(routeOf(entry), [], routes)).toBe(false);
+    }
+  });
+
+  it('holds each to the endpoint that counts what it adds', () => {
+    for (const entry of ASSISTANT_WRITE_ROUTES) {
+      expect(agentWriteNeedsEndpoint(routeOf(entry), routes), entry.pattern).toBe(true);
+    }
+  });
+});

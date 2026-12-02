@@ -76,38 +76,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
       ],
     },
   ),
-  entry(
-    [
-      R('POST', '/subjects/:id/password-reset'),
-      R('POST', '/subjects/:id/verification'),
-      R('POST', '/subjects/:id/actions-email'),
-    ],
-    {
-      id: 'subjects.send-mail',
-      area: 'Subjects',
-      path: '/subjects',
-      controls: [
-        'Subjects',
-        'Credentials',
-        'Send a password reset email',
-        'Send a verification email',
-      ],
-      steps: [
-        'Open **Subjects** and open the person.',
-        'On the **Credentials** tab choose **Send a password reset email** to mail them a link to choose a new password.',
-        'Choose **Send a verification email** to mail them a link that verifies the address they have.',
-        'The tenant needs a mail relay for either, which is under Email.',
-      ],
-      needs: 'manage-users',
-      topics: [
-        'send a password reset',
-        'send a reset email',
-        'send a verification email',
-        'email a person actions',
-        'reset a person’s password by email',
-      ],
-    },
-  ),
   entry([R('POST', '/subjects/bulk')], {
     id: 'subjects.bulk',
     area: 'Subjects',
@@ -390,24 +358,18 @@ export const NOT_YET: readonly NotYetEntry[] = [
       'dynamic client registration policy',
     ],
   }),
-  entry([R('POST', '/smtp/test'), R('DELETE', '/smtp')], {
+  entry([R('DELETE', '/smtp')], {
     id: 'mail.relay',
     area: 'Email',
     path: '/email',
-    controls: ['Email', 'Test message', 'Send to', 'Send test message', 'Remove the relay'],
+    controls: ['Email', 'Remove the relay'],
     steps: [
       'Open **Email** in the menu.',
-      'Under **Test message** enter one address in **Send to** and choose **Send test message**. It goes through the saved relay, so save the relay first.',
-      'To remove the tenant’s own relay and its stored password, choose **Remove the relay** and confirm. The tenant then falls back to the deployment’s sender.',
+      'Choose **Remove the relay** and confirm.',
+      'The tenant’s own relay and its stored password are removed, and the tenant falls back to the deployment’s sender.',
     ],
     needs: 'manage-tenant',
-    topics: [
-      'send a test email',
-      'test the mail relay',
-      'remove the mail relay',
-      'delete the smtp settings',
-      'test email delivery',
-    ],
+    topics: ['remove the mail relay', 'delete the smtp settings'],
   }),
   entry(
     [
@@ -479,24 +441,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
       ],
     },
   ),
-  entry([R('POST', '/scopes/restore-builtins')], {
-    id: 'scopes.restore-builtins',
-    area: 'Scopes',
-    path: '/scopes',
-    controls: ['Scopes', 'Restore built-in scopes', 'Restore'],
-    steps: [
-      'Open **Scopes**.',
-      'Choose **Restore built-in scopes** above the list. The dialog names the scopes this tenant is missing.',
-      'Choose **Restore**. Each missing scope is created again, though not the clients and roles it had.',
-    ],
-    needs: 'manage-tenant',
-    topics: [
-      'restore the built-in scopes',
-      'restore a deleted scope',
-      'bring back openid scopes',
-      'recreate the default scopes',
-    ],
-  }),
   entry(
     [
       R('PUT', '/scopes/:id/roles'),
@@ -540,7 +484,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
   ),
   entry(
     [
-      R('POST', '/flows'),
       R('PUT', '/flows/:id'),
       R('PUT', '/flow/executions'),
       R('POST', '/flows/:id/make-default'),
@@ -553,8 +496,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
       controls: [
         'Sign-in flow',
         'Flows',
-        'New flow',
-        'Create flow',
         'Edit',
         'Steps',
         'Move',
@@ -563,8 +504,8 @@ export const NOT_YET: readonly NotYetEntry[] = [
         'Delete',
       ],
       steps: [
-        'Open **Sign-in flow**. Under **Flows**, choose **New flow**, name it and choose **Create flow**. It starts with a copy of the default flow’s steps.',
-        'Choose **Edit** on a flow to open it. Under **Steps**, reorder with **Move** and set each step’s requirement.',
+        'Open **Sign-in flow**. Under **Flows**, choose **Edit** on a flow to open it.',
+        'Under **Steps**, reorder with **Move** and set each step’s requirement.',
         'Choose **Save Steps**. The whole list is replaced at once, and it applies to the next sign-in.',
         'Choose **Make default** to change which flow a sign-in runs, or **Delete** to remove a flow that is not the default.',
       ],
@@ -573,7 +514,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
         'change the sign-in flow',
         'add a sign-in step',
         'reorder sign-in steps',
-        'create a flow',
         'make a flow the default',
         'delete a flow',
       ],
@@ -581,8 +521,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
   ),
   entry(
     [
-      R('POST', '/domains'),
-      R('POST', '/domains/:id/verify'),
       R('POST', '/domains/:id/activate'),
       R('POST', '/domains/:id/deactivate'),
       R('DELETE', '/domains/:id'),
@@ -593,11 +531,6 @@ export const NOT_YET: readonly NotYetEntry[] = [
       path: '/domains',
       controls: [
         'Domains',
-        'Register a domain',
-        'Host',
-        'Register domain',
-        'Publish this record',
-        'Verify',
         'Make the address',
         'Make it the address',
         'Switch back',
@@ -605,15 +538,12 @@ export const NOT_YET: readonly NotYetEntry[] = [
         'Remove domain',
       ],
       steps: [
-        'Open **Domains**. Under **Register a domain**, enter the **Host** and choose **Register domain**.',
-        '**Publish this record** shows the DNS record that proves you control the host. Add it at your DNS provider, then choose **Verify** on the domain’s row.',
+        'Open **Domains** and find the domain’s row.',
         'A verified domain is not in use yet. Choose **Make the address** and confirm with **Make it the address** to sign in there. **Switch back** returns to the path address.',
         'Choose **Remove** and confirm with **Remove domain**. The tenant’s current address cannot be removed.',
       ],
       needs: 'manage-domains',
       topics: [
-        'register a domain',
-        'verify a domain',
         'switch the tenant address',
         'remove a domain',
         'use a custom domain',

@@ -58,8 +58,8 @@ describe('the catalogue', () => {
     }
   });
 
-  it('has exactly twelve tools that write: PATCHes of descriptive fields, POSTs that create, a PUT and a DELETE of wording, and two PUTs of a theme draft', () => {
-    const writes = TOOLS.filter((tool) => tool.access === 'write');
+  it('has exactly twelve tools that write for an agent: PATCHes of descriptive fields, POSTs that create, a PUT and a DELETE of wording, and two PUTs of a theme draft', () => {
+    const writes = TOOLS.filter((tool) => tool.access === 'write' && tool.audience !== 'assistant');
     expect(writes.map((tool) => tool.name)).toEqual([
       'clear_message_override',
       'create_group',
@@ -93,6 +93,21 @@ describe('the catalogue', () => {
         tool.routeKey.startsWith('GET '),
       ),
     ).toBe(true);
+  });
+
+  it('has eight more writes that only the console assistant makes, each spending the budget it adds to', () => {
+    const own = TOOLS.filter((tool) => tool.audience === 'assistant' && tool.access === 'write');
+    expect(Object.fromEntries(own.map((tool) => [tool.name, tool.spends]))).toEqual({
+      create_domain: 'create',
+      create_flow: 'create',
+      restore_builtin_scopes: 'create',
+      send_actions_email: 'mutating',
+      send_password_reset: 'mutating',
+      send_verification: 'mutating',
+      test_mail_relay: 'mutating',
+      verify_domain: 'mutating',
+    });
+    for (const tool of own) expect(tool.routeKey.startsWith('POST '), tool.name).toBe(true);
   });
 
   it('gives every tool that writes a budget to spend, and no read one', () => {

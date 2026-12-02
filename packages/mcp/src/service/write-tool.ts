@@ -85,7 +85,7 @@ export function localisedField(max: number, what: string): z.ZodType<Record<stri
     .describe(`The ${what} by language tag, replacing every language held now.`);
 }
 
-function bodyOf(fields: readonly string[], input: object): JsonObject {
+export function bodyOf(fields: readonly string[], input: object): JsonObject {
   return Object.fromEntries(
     fields.flatMap((field): [string, JsonValue][] => {
       const value: unknown = Reflect.get(input, field);
@@ -94,7 +94,7 @@ function bodyOf(fields: readonly string[], input: object): JsonObject {
   );
 }
 
-function stringOf(input: object, field: string): string {
+export function stringOf(input: object, field: string): string {
   const value: unknown = Reflect.get(input, field);
   if (typeof value !== 'string') throw new Error(`${field} is a string once validated`);
   return value;
@@ -107,11 +107,11 @@ export const UNKNOWN =
   'An mcp:outcome_unknown answer means the call ran out of time and the change may still have been ' +
   'made: read the resource with the get tool before sending it again.';
 
-const REFUSED =
+export const REFUSED =
   'insufficient_scope: a token holding mcp:write may change only what this tool names; ' +
   'check the target and the fields.';
 
-const STALE =
+export const STALE =
   'The resource changed since it was read. Read it again with the matching get tool, ' +
   'then send the etag that read returned as if_match.';
 
@@ -125,7 +125,7 @@ export const idempotencyKeyField = z
   .regex(IDEMPOTENCY_KEY_PATTERN, { message: 'must be 1 to 255 letters, digits and _ . : -' })
   .describe(KEY_ADVICE);
 
-const RESERVED_ARGUMENTS = ['id', 'if_match', 'idempotency_key'];
+export const RESERVED_ARGUMENTS = ['id', 'if_match', 'idempotency_key'];
 
 export type ContentWriteMode = 'amend' | 'create' | 'put' | 'delete';
 
@@ -154,6 +154,8 @@ export interface ContentWriteConfig<F extends z.ZodRawShape> {
   // What a 412 says, where the resource was not necessarily read first: a put
   // that creates is refused for a resource that exists.
   readonly stale?: string;
+  // Who may be offered the tool, where it is not every agent.
+  readonly audience?: 'assistant';
 }
 
 const ETAG_REQUIRED: Record<ContentWriteMode, boolean> = {
@@ -234,7 +236,7 @@ function methodOf(method: string): AdminMethod {
   throw new Error(`a content write tool is a PATCH, POST, PUT or DELETE, not ${method}`);
 }
 
-function refusedAs(result: AdminResult, advice: string, stale: string): ToolProblem {
+export function refusedAs(result: AdminResult, advice: string, stale: string): ToolProblem {
   const problem = problemOf(result);
   if (result.status === 412) return new ToolProblem(problem.problemType, problem.title, 412, stale);
   if (result.status === 403 && problem.detail === 'insufficient_scope') {
@@ -291,6 +293,7 @@ export function contentWriteTool<F extends z.ZodRawShape>(
     spends: cfg.mode === 'create' ? 'create' : 'mutating',
     ...createsWhenUnmatched(cfg),
     bodyFields: names,
+    ...(cfg.audience === undefined ? {} : { audience: cfg.audience }),
     annotations: annotationsOf(cfg.mode),
     wire: {
       kind: 'write',

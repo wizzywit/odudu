@@ -67,6 +67,17 @@ type Plan = Tiering & {
   readonly removes?: true;
   // A target that is not there yet is no reason to refuse: the call makes it.
   readonly mayCreate?: true;
+  // What the server knows that the person should see beside the call's own
+  // fields, from the read when there is one.
+  readonly facts?: (input: Input, data: unknown) => CardFields;
+  // The read is context for `facts` alone: the card's before shows nothing of it.
+  readonly contextOnly?: true;
+  // A second read made from the first one's answer, for a target the call does not name.
+  readonly then?: (data: unknown) => ReadStep | undefined;
+  // Why the call is not proposed for what the read found, or null.
+  readonly refuseWhen?: (data: unknown) => string | null;
+  // What the card calls the target, from the read, where it has no `name`.
+  readonly named?: (data: unknown) => string | undefined;
   // The fields of the read that the call's fields are compared with.
   readonly pick?: (data: unknown, names: readonly string[], input: Input) => unknown;
 };
@@ -103,6 +114,47 @@ function overrideIn(page: unknown, input: Input): unknown {
     }) ?? null
   );
 }
+
+const textOf = (value: unknown): string | undefined =>
+  typeof value === 'string' && value !== '' ? value : undefined;
+
+// A person is named by the address or username they sign in with.
+const personOf = (data: unknown): string | undefined => {
+  const record = asRecord(data);
+  return textOf(record?.email) ?? textOf(record?.username);
+};
+
+// The built-in scopes the tenant lacks, which the restore would create.
+const missingBuiltins = (data: unknown): Names => {
+  const items = asRecord(data)?.items;
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((item) => {
+    const entry = asRecord(item);
+    const name = textOf(entry?.name);
+    return entry?.present === false && name !== undefined ? [name] : [];
+  });
+};
+
+export const NO_ADDRESS =
+  'This person has no email address on record, so no mail can be sent and it was not proposed. ' +
+  'Say so, and that an address can be added to their record in the console.';
+export const NO_OWN_ADDRESS =
+  'The signed-in administrator has no email address on record, so the test message was not ' +
+  'proposed. Say so, and that they can add an address to their own record in the console.';
+
+const mailLink = (title: string): Plan => ({
+  tier: 'A',
+  kind: 'subject',
+  title,
+  target: 'person',
+  idFrom: idOf,
+  read: byId('get_subject'),
+  named: personOf,
+  contextOnly: true,
+  replaces: true,
+  facts: (_input, data) => ({ sends_to: textOf(asRecord(data)?.email) ?? null }),
+  refuseWhen: (data) => (textOf(asRecord(data)?.email) === undefined ? NO_ADDRESS : null),
+});
 
 const OVERRIDE_PAGE = 200;
 const overrides = {
@@ -190,11 +242,54 @@ export const WRITE_PLANS: Readonly<Record<string, Plan>> = {
     read: byId('get_client_theme'),
     pick: (view, names) => Object.fromEntries(names.map((name) => [name, themePart(view, name)])),
   },
+  create_domain: { tier: 'A', title: 'Register a custom domain', target: 'domain' },
+  verify_domain: {
+    tier: 'A',
+    title: 'Look up the DNS record of a domain and verify it',
+    target: 'domain',
+    idFrom: idOf,
+    read: byId('get_domain'),
+    named: (data) => textOf(asRecord(data)?.host),
+    facts: (_input, data) => ({
+      looks_up: textOf(asRecord(asRecord(data)?.dns_record)?.name) ?? null,
+    }),
+  },
+  send_verification: mailLink('Email a person a link that verifies their address'),
+  send_password_reset: mailLink('Email a person a link to choose a new password'),
+  send_actions_email: mailLink('Email a person a link that takes them through account actions'),
+  create_flow: {
+    tier: 'A',
+    title: 'Create a sign-in flow that is not the default',
+    target: 'sign-in flow',
+  },
+  restore_builtin_scopes: {
+    tier: 'A',
+    replaces: true,
+    title: 'Create the built-in scopes the tenant is missing',
+    target: 'built-in scopes',
+    read: { tool: 'list_builtin_scopes', args: () => ({}) },
+    pick: (data) => (Array.isArray(asRecord(data)?.items) ? data : undefined),
+    diff: (_input, data) => ({ before: [], after: missingBuiltins(data) }),
+  },
+  test_mail_relay: {
+    tier: 'A',
+    title: 'Send one test message through the mail relay to your own address',
+    target: 'mail relay',
+    contextOnly: true,
+    replaces: true,
+    read: { tool: 'whoami', args: () => ({}) },
+    then: (data) => {
+      const id = textOf(asRecord(data)?.subjectId);
+      return id === undefined ? undefined : { tool: 'get_subject', args: { id } };
+    },
+    facts: (_input, data) => ({ sends_to: textOf(asRecord(data)?.email) ?? null }),
+    refuseWhen: (data) => (textOf(asRecord(data)?.email) === undefined ? NO_OWN_ADDRESS : null),
+  },
 };
 
 const NAMES: ReadonlySet<string> = new Set(Object.keys(WRITE_PLANS));
 
-/** The names of the twelve writes the assistant may propose. */
+/** The names of the writes the assistant may propose. */
 export function writeToolNames(): ReadonlySet<string> {
   return NAMES;
 }
@@ -245,10 +340,19 @@ export function changedFields(tool: Pick<RegisteredTool, 'bodyFields'>, input: u
 }
 
 /** What the call would set, from the stored call; null for a removal. */
-export function afterOf(tool: string, names: readonly string[], input: unknown): CardFields | null {
-  if (planOf(tool).removes === true) return null;
+export function afterOf(
+  tool: string,
+  names: readonly string[],
+  input: unknown,
+  data?: unknown,
+): CardFields | null {
+  const plan = planOf(tool);
+  if (plan.removes === true) return null;
   const record = asRecord(input) ?? {};
-  return Object.fromEntries(names.map((name) => [name, scalar(record[name])]));
+  return {
+    ...Object.fromEntries(names.map((name) => [name, scalar(record[name])])),
+    ...plan.facts?.(record, data),
+  };
 }
 
 /**
@@ -264,6 +368,7 @@ export function beforeOf(
 ): CardFields | null | undefined {
   const plan = planOf(tool);
   if (plan.read === undefined) return null;
+  if (plan.contextOnly === true) return {};
   const args = asRecord(input) ?? {};
   const source = plan.pick === undefined ? data : plan.pick(data, names, args);
   if (source === null) return null;
@@ -280,7 +385,7 @@ export function targetOf(tool: string, input: unknown, data: unknown): CardTarge
   const plan = planOf(tool);
   const record = asRecord(input) ?? {};
   const id = plan.idFrom?.(record);
-  const name = asRecord(data)?.name;
+  const name = plan.named?.(data) ?? asRecord(data)?.name;
   return {
     type: plan.target,
     ...(id === undefined ? {} : { id }),
@@ -335,6 +440,28 @@ export function confirmTextOf(
 ): string | null {
   const plan = planOf(tool);
   return plan.tier === 'C' ? plan.confirmWith(asRecord(input) ?? {}, before) : null;
+}
+
+/** The read that follows the first one, for a target found from its answer. */
+export function followStepOf(tool: string, data: unknown): ReadStep | undefined {
+  return planOf(tool).then?.(data);
+}
+
+/** Why the call is not proposed for what was read, or null. */
+export function refusalOf(tool: string, data: unknown): string | null {
+  return planOf(tool).refuseWhen?.(data) ?? null;
+}
+
+/** Whether what the card says the server knows (where a mail goes) reads differently now. */
+export function factsMoved(
+  tool: string,
+  input: unknown,
+  stored: CardFields | null,
+  data: unknown,
+): boolean {
+  const facts = planOf(tool).facts?.(asRecord(input) ?? {}, data);
+  if (facts === undefined) return false;
+  return Object.entries(facts).some(([name, value]) => stored?.[name] !== value);
 }
 
 /** Whether the tool replaces state the card read and so reads it again when the approval is spent. */

@@ -158,7 +158,7 @@ describe('the route classes document against the tool catalogue', () => {
     );
     for (const row of ROWS.filter((r) => ['W2', 'C', 'D'].includes(r.cls))) {
       expect(everyAgent.has(row.key), row.key).toBe(false);
-      expect(row.placement, row.key).toBe('P5b');
+      expect(row.placement, row.key).toBe(row.tool === undefined ? 'P5b' : 'this phase');
       expect(row.tool === undefined || row.assistant.startsWith('tier '), row.key).toBe(true);
     }
   });
@@ -191,7 +191,12 @@ describe('the route classes document against the tool catalogue', () => {
     for (const row of ROWS) {
       const serves =
         ['R', 'W1'].includes(row.cls) || (row.cls === 'I' && row.key.startsWith('GET'));
-      if (!(row.key in NOT_TOOLS) && !serves) expect(row.tool, row.key).toBeUndefined();
+      const assistantOnly = TOOLS.some(
+        (tool) => tool.routeKey === row.key && tool.audience === 'assistant',
+      );
+      if (!(row.key in NOT_TOOLS) && !serves && !assistantOnly) {
+        expect(row.tool, row.key).toBeUndefined();
+      }
       if (row.cls === 'W1' && TOOL_BY_ROUTE.has(row.key)) {
         expect(row.tool, row.key).toBe(TOOL_BY_ROUTE.get(row.key));
       }
@@ -208,7 +213,9 @@ describe('the route classes document against the tool catalogue', () => {
   });
 
   it('says how many W1 routes have a tool today, as the catalogue has them', () => {
-    const today = TOOLS.filter((tool) => tool.access === 'write').length;
+    const today = TOOLS.filter(
+      (tool) => tool.access === 'write' && tool.audience !== 'assistant',
+    ).length;
     expect(document.lines.join('\n')).toContain(`**${String(today)} of them have a tool today**`);
   });
 
@@ -219,7 +226,7 @@ describe('the route classes document against the tool catalogue', () => {
     expect(start).toBeGreaterThan(-1);
     const paragraph = text.slice(start, text.indexOf('\n\n', start));
     for (const tool of TOOLS.filter(
-      (t) => t.access === 'write' && !t.routeKey.startsWith('PATCH '),
+      (t) => t.access === 'write' && t.audience !== 'assistant' && !t.routeKey.startsWith('PATCH '),
     )) {
       expect(paragraph, tool.name).toContain(`\`${tool.name}\``);
     }

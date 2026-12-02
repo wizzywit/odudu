@@ -145,7 +145,12 @@ export async function replayConversation(
       ),
     ),
     turns_omitted: Math.max(0, latest.total - turns.length),
-    approvals: approvals.map((row) => replayApprovalOf(row, text)),
+    approvals: approvals.map((row) =>
+      replayApprovalOf(row, text, (said) => {
+        const masked = masker.mask(said);
+        return typeof masked === 'string' ? masked : '';
+      }),
+    ),
     text_visible: text,
   };
 }

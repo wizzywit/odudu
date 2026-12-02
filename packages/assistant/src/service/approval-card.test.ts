@@ -8,7 +8,11 @@ import {
   changedFields,
   confirmTextOf,
   cursorOf,
+  diffMoved,
   diffOf,
+  factsMoved,
+  followStepOf,
+  refusalOf,
   readStepOf,
   removesTarget,
   replacesState,
@@ -30,11 +34,11 @@ const byName = (name: string) => {
   return tool;
 };
 
-describe('the twelve writes', () => {
+describe('the writes the assistant may propose', () => {
   it('are exactly the catalogue’s writes, each with a plan and a read that exists', () => {
     const writes = TOOLS.filter((tool) => tool.access === 'write').map((tool) => tool.name);
     expect([...writeToolNames()].sort()).toEqual([...writes].sort());
-    expect(writes).toHaveLength(12);
+    expect(writes).toHaveLength(20);
     for (const [name, plan] of Object.entries(WRITE_PLANS)) {
       if (plan.read === undefined) continue;
       const read = TOOLS.find((tool) => tool.name === plan.read?.tool);
@@ -53,6 +57,12 @@ describe('the twelve writes', () => {
       clear_message_override: { locale: 'fr', key: 'login.title', if_match: '"x"' },
       update_theme_draft: { if_match: '"x"', stylesheet: 'a{}' },
       update_client_theme_draft: { id: ID, if_match: '"x"', stylesheet: 'a{}' },
+      verify_domain: { id: ID },
+      send_verification: { idempotency_key: 'k', id: ID },
+      send_password_reset: { idempotency_key: 'k', id: ID },
+      send_actions_email: { idempotency_key: 'k', id: ID, actions: ['update-password'] },
+      restore_builtin_scopes: { idempotency_key: 'k' },
+      test_mail_relay: {},
     };
     for (const [name, input] of Object.entries(inputs)) {
       const step = readStepOf(name, input);
@@ -143,6 +153,14 @@ describe('the card of a change', () => {
   });
 });
 
+const REREAD = [
+  'restore_builtin_scopes',
+  'send_verification',
+  'send_password_reset',
+  'send_actions_email',
+  'test_mail_relay',
+];
+
 describe('the tier of every write', () => {
   it('is declared by every plan, and a tier C plan declares the text to type', () => {
     for (const [name, plan] of Object.entries(WRITE_PLANS)) {
@@ -176,10 +194,151 @@ describe('the tier of every write', () => {
     }
   });
 
-  it('marks as replacing every write that is a PUT, and no other', () => {
+  it('marks as replacing every write that is a PUT, and the restore whose card names what it creates', () => {
     for (const tool of TOOLS.filter((candidate) => candidate.access === 'write')) {
-      expect(replacesState(tool.name), tool.name).toBe(tool.routeKey.startsWith('PUT '));
+      expect(replacesState(tool.name), tool.name).toBe(
+        tool.routeKey.startsWith('PUT ') || REREAD.includes(tool.name),
+      );
     }
+  });
+});
+
+describe('the cards of the mail, domain, flow and scope writes', () => {
+  const PERSON = { id: ID, username: 'ada', email: 'ada@example.com', enabled: true };
+
+  it('names the person by address, the domain by host, and reads each before it acts', () => {
+    for (const tool of ['send_verification', 'send_password_reset', 'send_actions_email']) {
+      expect(targetOf(tool, { id: ID }, PERSON)).toEqual({
+        type: 'person',
+        id: ID,
+        name: 'ada@example.com',
+      });
+      expect(readStepOf(tool, { id: ID })).toEqual({ tool: 'get_subject', args: { id: ID } });
+      expect(tierOfTool(tool)).toBe('A');
+    }
+    expect(targetOf('send_password_reset', { id: ID }, { ...PERSON, email: null }).name).toBe(
+      'ada',
+    );
+    expect(targetOf('verify_domain', { id: ID }, { host: 'login.example.com' })).toEqual({
+      type: 'domain',
+      id: ID,
+      name: 'login.example.com',
+    });
+    expect(readStepOf('verify_domain', { id: ID })).toEqual({
+      tool: 'get_domain',
+      args: { id: ID },
+    });
+  });
+
+  it('shows where a mail goes, from the record the server read, and where a test message goes', () => {
+    for (const tool of ['send_verification', 'send_password_reset', 'send_actions_email']) {
+      expect(afterOf(tool, [], { id: ID }, PERSON), tool).toEqual({ sends_to: 'ada@example.com' });
+      expect(afterOf(tool, [], { id: ID }, { ...PERSON, email: null }), tool).toEqual({
+        sends_to: null,
+      });
+    }
+    expect(
+      afterOf('send_actions_email', ['actions'], { actions: ['update-password'] }, PERSON),
+    ).toEqual({
+      actions: '["update-password"]',
+      sends_to: 'ada@example.com',
+    });
+    expect(afterOf('test_mail_relay', [], {}, PERSON)).toEqual({ sends_to: 'ada@example.com' });
+    const domain = {
+      host: 'a.example.com',
+      dns_record: { name: '_odudu.a.example.com', value: 'x' },
+    };
+    expect(afterOf('verify_domain', [], { id: ID }, domain)).toEqual({
+      looks_up: '_odudu.a.example.com',
+    });
+    expect(afterOf('verify_domain', [], { id: ID }, { host: 'a', dns_record: null })).toEqual({
+      looks_up: null,
+    });
+  });
+
+  it('shows no before for a mail, so no field of the call reads as null beside a value', () => {
+    const input = { id: ID, actions: ['update-password'], client_id: 'app' };
+    const names = ['actions', 'client_id'];
+    expect(beforeOf('send_actions_email', names, input, PERSON)).toEqual({});
+    expect(beforeOf('test_mail_relay', [], {}, PERSON)).toEqual({});
+  });
+
+  it('refuses a mail for a person with no address, and a test message with none of the administrator’s own', () => {
+    for (const tool of ['send_verification', 'send_password_reset', 'send_actions_email']) {
+      expect(refusalOf(tool, { ...PERSON, email: null })).toMatch(/no email address/u);
+      expect(refusalOf(tool, PERSON)).toBeNull();
+    }
+    expect(refusalOf('test_mail_relay', { ...PERSON, email: '' })).toMatch(/administrator/u);
+    expect(refusalOf('test_mail_relay', PERSON)).toBeNull();
+  });
+
+  it('follows the administrator’s own id to the record the address is read from', () => {
+    expect(followStepOf('test_mail_relay', { subjectId: ID })).toEqual({
+      tool: 'get_subject',
+      args: { id: ID },
+    });
+    expect(followStepOf('test_mail_relay', {})).toBeUndefined();
+    expect(followStepOf('send_verification', PERSON)).toBeUndefined();
+  });
+
+  it('is moved when the address a mail goes to is no longer the one the card showed', () => {
+    const stored = { sends_to: 'ada@example.com' };
+    expect(factsMoved('send_password_reset', { id: ID }, stored, PERSON)).toBe(false);
+    expect(
+      factsMoved('send_password_reset', { id: ID }, stored, {
+        ...PERSON,
+        email: 'eve@example.com',
+      }),
+    ).toBe(true);
+    expect(factsMoved('test_mail_relay', {}, stored, { ...PERSON, email: null })).toBe(true);
+    expect(factsMoved('create_flow', {}, null, {})).toBe(false);
+  });
+
+  it('shows what a create sets and reads nothing before it', () => {
+    for (const tool of ['create_domain', 'create_flow']) {
+      expect(readStepOf(tool, {}), tool).toBeUndefined();
+      expect(beforeOf(tool, [], {}, undefined), tool).toBeNull();
+    }
+    const input = { idempotency_key: 'k', name: 'two-factor', steps: [{ authenticator: 'otp' }] };
+    expect(afterOf('create_flow', changedFields(byName('create_flow'), input), input)).toEqual({
+      name: 'two-factor',
+      steps: '[{"authenticator":"otp"}]',
+    });
+  });
+
+  it('shows the built-in scopes the restore would create, from the read the server made', () => {
+    const page = {
+      items: [
+        { name: 'openid', present: true },
+        { name: 'email', present: false },
+        { name: 'address', present: false },
+      ],
+    };
+    expect(diffOf('restore_builtin_scopes', {}, page)).toEqual({
+      kind: 'set',
+      added: ['address', 'email'],
+      removed: [],
+    });
+    expect(diffOf('restore_builtin_scopes', {}, { items: [] })).toEqual({
+      kind: 'set',
+      added: [],
+      removed: [],
+    });
+    expect(beforeOf('restore_builtin_scopes', [], {}, page)).toEqual({});
+    expect(beforeOf('restore_builtin_scopes', [], {}, { nothing: true })).toBeUndefined();
+    expect(readStepOf('restore_builtin_scopes', {})).toEqual({
+      tool: 'list_builtin_scopes',
+      args: {},
+    });
+  });
+
+  it('closes the restore’s approval when the scopes it would create have changed', () => {
+    const was = { items: [{ name: 'email', present: false }] };
+    const now = { items: [{ name: 'address', present: false }] };
+    const shown = diffOf('restore_builtin_scopes', {}, was);
+    if (shown === 'oversize' || shown === undefined) throw new Error('no diff');
+    expect(diffMoved('restore_builtin_scopes', {}, shown, was)).toBe(false);
+    expect(diffMoved('restore_builtin_scopes', {}, shown, now)).toBe(true);
   });
 });
 

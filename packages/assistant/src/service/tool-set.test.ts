@@ -65,14 +65,14 @@ describe('offeredTo', () => {
 });
 
 describe('assistantWriteTools', () => {
-  it('are the twelve changes, and no read among them', () => {
+  it('are the twenty changes, and no read among them', () => {
     const tools = assistantWriteTools(TOOLS);
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(20);
     expect(tools.every((tool) => tool.access === 'write')).toBe(true);
     expect(assistantTools(TOOLS).some((tool) => tools.includes(tool))).toBe(false);
   });
 
-  it('leave out a write that is not among the twelve', () => {
+  it('leave out a write that is not among them', () => {
     const stray = {
       name: 'delete_client',
       access: 'write',

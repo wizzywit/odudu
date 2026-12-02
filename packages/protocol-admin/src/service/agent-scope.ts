@@ -14,6 +14,9 @@ export interface AgentWriteRoute {
   readonly target: 'client' | 'client-content' | 'scope' | 'none';
   readonly body: 'fields' | 'whole';
   readonly fields: readonly string[];
+  // A call may carry no body at all, as one whose route reads none or has every
+  // member optional does. A body that is sent is held to `fields` all the same.
+  readonly bodyOptional?: true;
 }
 
 // Reads an agent never gets: a whole tenant or bytes in one call, personal data,
@@ -196,6 +199,7 @@ export function agentBodyAdmitted(
   const entry = writeEntry(route, routes);
   if (entry === undefined) return false;
   if (entry.method === 'DELETE') return body === undefined;
+  if (body === undefined) return entry.bodyOptional === true;
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return false;
   return Reflect.ownKeys(body).every(
     (member) => typeof member === 'string' && entry.fields.includes(member),

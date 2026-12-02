@@ -254,3 +254,12 @@ closes the approval as not run (`human_only` in the audit row). The facts also c
 and groups a body grants, beside the record it names. A card stored without a tier is read as
 tier C, which no decision satisfies, and a settled approval answers `409` before the text is
 checked.
+
+## Amendment 2026-12-02: the mails and the test message
+
+The mail sends and `test_mail_relay` are tier A. A mail names no recipient: it goes to the
+address on record, which the card shows from the proposal's read and which is read again as the
+approval is spent, so an address that changed since closes the approval as not run. A person
+with no address is not proposed. The test message takes no recipient either: the guarantee that
+it goes to the approving administrator's own address lives in the tool, which reads that
+address itself (`whoami`, then the subject) and sends there, and the card shows the same read.

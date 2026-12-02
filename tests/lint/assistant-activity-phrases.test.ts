@@ -32,11 +32,11 @@ it('words no tool that is gone', () => {
   expect(phrasedTools().filter((name) => !names.has(name))).toEqual([]);
 });
 
-it('names, in the approval service, exactly the tools that write', () => {
+it('names, in the write tool list, exactly the tools that write', () => {
   const source = readFileSync(
     path.resolve(
       import.meta.dirname,
-      '../../apps/admin-console/src/widgets/assistant-panel/services/approval.ts',
+      '../../apps/admin-console/src/widgets/assistant-panel/services/writeTools.ts',
     ),
     'utf8',
   );
