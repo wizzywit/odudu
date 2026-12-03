@@ -34,7 +34,7 @@
     "test": "vitest run --config ../../vitest.config.ts --reporter=default --reporter=json --outputFile=trace-report.json"
   },
   "dependencies": {
-    "jose": "6.2.18",
+    "jose": "6.2.19",
     "oauth4webapi": "3.8.9"
   },
   "devDependencies": {

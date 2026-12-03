@@ -21,14 +21,14 @@
     "@odudu/kernel": "workspace:*",
     "drizzle-orm": "0.45.4",
     "parse5": "8.1.1",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "postcss-value-parser": "4.2.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@odudu/domain-tenant": "workspace:*",
     "@odudu/testkit": "workspace:*",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
