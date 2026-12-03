@@ -7,7 +7,7 @@
 services:
   postgres:
     # digest of the multi-arch index; Dependabot moves it
-    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?see infra/docker/.env.example}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see infra/docker/.env.example}
@@ -102,7 +102,7 @@ services:
   # `docker compose --profile swagger up`. It loads the document live from
   # the server above, so a restarted server shows its new routes on reload.
   swagger:
-    image: swaggerapi/swagger-ui:v5.35.1@sha256:cd314c0a167841dc1c9869ff2df6f949e2e7fa63f8b77f610b7e75878ac2da4e
+    image: swaggerapi/swagger-ui:v5.36.0@sha256:a6c9dae9b7bf7aa691ad8cf76574d0a9c3c8ce6e0d3946d6bb55acc36f24c4e5
     profiles: ['swagger']
     environment:
       URL: http://localhost:${ODUDU_HOST_PORT:-3000}/admin/openapi.json
