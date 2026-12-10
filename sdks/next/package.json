@@ -38,7 +38,7 @@
     "@odudu-io/bff": "workspace:^"
   },
   "devDependencies": {
-    "next": "16.4.6",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tsup": "9.0.0"

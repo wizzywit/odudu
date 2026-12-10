@@ -38,8 +38,8 @@
     "@fastify/formbody": "9.0.2",
     "@odudu/testkit": "workspace:*",
     "fast-check": "4.11.0",
-    "jose": "6.2.18",
+    "jose": "6.3.0",
     "pino": "10.4.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
