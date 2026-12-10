@@ -46,7 +46,7 @@
     "test": "vitest run --config ../../vitest.config.ts --reporter=default --reporter=json --outputFile=trace-report.json"
   },
   "dependencies": {
-    "jose": "6.2.18"
+    "jose": "6.3.0"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
