@@ -44,11 +44,11 @@
     "pino": "10.4.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@odudu/testkit": "workspace:*",
     "drizzle-orm": "0.45.4",
     "parse5": "8.1.1",
     "tsup": "9.0.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
