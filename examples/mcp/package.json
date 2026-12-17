@@ -13,13 +13,13 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
-    "@odudu-io/mcp-stdio": "^0.1.0"
+    "@modelcontextprotocol/client": "2.5.0",
+    "@odudu-io/mcp-stdio": "^0.1.1"
   },
   "devDependencies": {
-    "@odudu-io/admin-client": "^0.1.0",
+    "@odudu-io/admin-client": "^0.1.1",
     "@odudu-io/oidc": "^0.1.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "typescript": "6.0.3"
   }
 }
