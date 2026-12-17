@@ -59,7 +59,7 @@
     "axe-core": "4.14.1",
     "cheerio": "1.2.0",
     "docusaurus-plugin-llms": "0.6.1",
-    "fastify": "5.12.8",
+    "fastify": "5.12.9",
     "gifenc": "1.0.3",
     "mdast-util-from-markdown": "2.1.0",
     "prism-react-renderer": "2.4.1",

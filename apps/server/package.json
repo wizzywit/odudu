@@ -40,7 +40,7 @@
     "@odudu/protocol-oidc": "workspace:*",
     "@odudu/web-assets": "workspace:*",
     "close-with-grace": "2.5.0",
-    "fastify": "5.12.8",
+    "fastify": "5.12.9",
     "pino": "10.4.0"
   },
   "devDependencies": {
