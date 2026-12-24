@@ -3,10 +3,10 @@
 # that package names. Versions match sdks/python/requirements-dev.in.
 attrs==26.1.0
 fastapi==0.162.5
-httpx==0.28.1
-mypy==2.4.1
+httpx==0.29.0
+mypy==2.5.0
 PyJWT[crypto]==2.15.1
 pytest==9.2.0
-ruff==0.17.6
+ruff==0.17.8
 typing-extensions==4.16.0
 uvicorn==0.54.0
