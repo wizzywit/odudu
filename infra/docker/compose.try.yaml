@@ -22,7 +22,7 @@ services:
   # Catches every message sent to it; read them at http://localhost:8090.
   mailpit:
     # digest of the multi-arch index; Dependabot moves it
-    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
       - '127.0.0.1:8090:8025'
 
@@ -30,7 +30,7 @@ services:
   # client's back-channel logout URI (https://logout-sink:8443/).
   # Run ./try-certs.sh once before `up`.
   logout-sink:
-    image: mendhak/http-https-echo:43@sha256:c4a81744e620ad3cfbffa97374c9c0e545bb3d132b07ebc7745cce6ddee745a1
+    image: mendhak/http-https-echo:44@sha256:9abf3b5a73470a0d2edc3388d0122e88072af754d000ae7edfb04c5012fb6e7b
     environment:
       HTTP_PORT: '8080'
       HTTPS_PORT: '8443'
@@ -46,7 +46,7 @@ services:
   # 127.0.0.1, so http://login.acme-live.lvh.me reaches this on port 80 with no
   # port in the Host header, which is how the server sees a domain.
   domain-proxy:
-    image: nginx:1.31-alpine@sha256:fb4658584bd9a916ffb6f6e365f97c25cfdb2923801f551ea08356e695f14ff7
+    image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     volumes:
       - ./try-domain-proxy.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
