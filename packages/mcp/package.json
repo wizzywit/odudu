@@ -16,8 +16,8 @@
     "test": "vitest run --config ../../vitest.config.ts --reporter=default --reporter=json --outputFile=trace-report.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/node": "2.1.2",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "@odudu-io/mcp-stdio": "workspace:*",
     "@odudu/contracts": "workspace:*",
     "@odudu/kernel": "workspace:*",
@@ -27,7 +27,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
-    "vitest": "5.1.1"
+    "@modelcontextprotocol/client": "2.6.0",
+    "vitest": "5.1.2"
   }
 }
