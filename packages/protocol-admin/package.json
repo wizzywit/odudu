@@ -31,7 +31,7 @@
     "@odudu/email": "workspace:*",
     "@odudu/kernel": "workspace:*",
     "@odudu/protocol-oidc": "workspace:*",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
@@ -41,6 +41,6 @@
     "@fastify/formbody": "9.0.2",
     "@odudu/account": "workspace:*",
     "@odudu/testkit": "workspace:*",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
